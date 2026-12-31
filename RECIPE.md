@@ -16,6 +16,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
    - a breathing dot and `HERDR // CMD` in Orbitron;
    - `SPACE` and the shown space's name;
    - `AGENTS` with `● n RUN` (cyan), `○ n IDLE` and `▲ n WAIT` (red when above zero);
+   - `INBOX n`: the agent-inbox's unread count (red frame when one of them waits on you, cyan when only finishes); a click opens the inbox as a popup at the pointer;
    - when an agent waits on you, a red `▲ ALERT  <space> needs you · 3m →` pill whose border flashes;
    - an HH:MM clock;
    - the window buttons (minimize, maximize, close) when the OS needs them.
@@ -153,6 +154,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   - The other roles fade in through `fx.js` `Fade` (opacity transition, `cx.timer.after`).
   - `demo.js` wraps `agents()` and `spaces()` and holds the sample data; the other files read agents and spaces through it, so demo mode switches everything at once.
   - `open.js` collapses and expands the shown space's tabs and has `syncStandby()`, which the top bar calls on every render to show and hide `session`, `sheet`, `standby`, `standby-strip` and `sheet-left-margin` (`layout.show`/`layout.hide`, only when a node is wrong). The top bar also takes the commands `glass-cmd.collapse` and `glass-cmd.expand`.
+  - `inbox.js` is an exact copy of `mods/agent-inbox/inbox.js` (a mod may not import from another mod's folder). The top bar calls its `track()` on each render and every 5 s, so the inbox is kept even when its panel is not on screen.
   - `track.js` is the one progress tracker. It lives in the top bar, watches `agents()` on each render and polls git and the token ledger. It saves `data/glass-cmd/progress.json` and publishes `shared("glass-cmd.progress")` and `shared("glass-cmd.log")` for the other parts.
   - Drawing: rings and the CPU line use `window.paint_path` with `PathBuilder`. The companion is `art/core-1..4.svg` and `flame.svg` (single color, tinted), with `div` layers for the halo, eye and antenna. The radar is `art/radar.svg`, plus `art/sweep.svg` with `.spin(3000)`. STANDBY's radar is `art/standby-dial.svg`, `standby-ring1.svg`, `standby-ring2.svg`, `standby-sweep.svg` (520 px viewBox, tinted, the sweep at `#22d3ee99` with `.spin(4000)`) and `hex.svg`; the strip's buttons use `art/collapse-all.svg` and `art/expand-all.svg`.
   - Animation is native only: `.loop("opacity" | "top")`, `.transition("opacity")` and `.spin`.
@@ -161,6 +163,13 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   - Files outside its folder:
     - It reads `~/.claude/sessions/<pid>.json` for the session id only (never the other files there).
     - It reads and writes under `<herdr home>/data/glass-usage/` and `<herdr home>/data/glass-cmd/`.
+- **Mod `agent-inbox`** (`place: right`, 340 px; works in any layout, colors from `theme()`): agents that need a look, in one list that remembers.
+  - An item comes in **unread** when an agent starts waiting on you (`blocked`) or finishes while you are away (`done`). A wait clears itself once the agent moves on (you answered). A finish stays unread until you open it from the inbox or mark it read, even after Herdr turns `done` into `idle` because you looked; the footer toggle `Auto-read when seen` changes that.
+  - Each row: a status dot (red and pulsing for a wait, green for a finish, accent for one you marked), the pane name or title, how long ago, `Waiting on you | Finished | Marked to look at · <space> / <tab>`, and buttons `Read`, `15m`, `1h` (snooze: it comes back unread), `Unread` and `✕`. A click on the row goes to the agent (`space.select`, `tab.select`, `pane.focus`) and marks it read. A closed agent's row says `Closed`.
+  - Tabs `Unread n` (waits first, then newest), `Snoozed n` and `Read` (the last 30), and `Read all`.
+  - `props.compact`: a small `INBOX n` button for a bar that opens the list as a popup.
+  - Commands, in the palette as `Inbox: …` and for `keys.json`: `agent-inbox.next` (go to the top unread agent), `agent-inbox.mark` (put the focused pane's agent in the inbox as unread: "look at it later"), `agent-inbox.read-all`.
+  - State: `shared("agent-inbox.state")` for every copy, saved to `<herdr home>/data/agent-inbox/inbox.json`; the unread count is `shared("agent-inbox.unread")` and the app badge (`setBadge`, macOS only).
 - **`mods/glass-usage/tap.js`:** the Claude Code statusline (plain Node, not a Herdr mod). After each reply it:
   - saves the session's totals to `data/glass-usage/sessions/<id>.json`;
   - appends rising plan limits to `history.jsonl`;
@@ -177,16 +186,18 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
 - Commits count only with a `git config user.email` in that repo, and only in folders of open spaces. Hashes are de-duplicated per day.
 - The Session strip finds the session through the focused terminal's foreground pid. It shows nothing for other agents.
 - A hidden block's mod stops running. So STANDBY's blocks are shown and hidden by the top bar, which is always on screen (a block cannot hide itself and come back). A command sent to a hidden mod (`glass-cmd.<command>`) is not received either.
+- A mod may not import from another mod's folder (`../agent-inbox/inbox.js` fails the check), and a hidden block's copy never starts. So the inbox is tracked from glass-cmd's top bar through its own copy of `inbox.js`: change `mods/agent-inbox/inbox.js`, then copy it over.
 - `window_blur` turns off `corners`. Keep `sheet-left-margin` in the tree: `syncStandby()` shows it while the sidebar is hidden.
 
 ## Done when
 
-- `herdr-app check mods/glass-cmd` passes, and `herdr-app status` shows no errors after `layout.switch {"name":"glass-cmd"}`.
+- `herdr-app check mods/glass-cmd` and `herdr-app check mods/agent-inbox` pass, and `herdr-app status` shows no errors after `layout.switch {"name":"glass-cmd"}`.
 - Opening the layout shows the boot box, with seven lines then hidden, and the panels fade in.
 - With no statusline set, the quota card shows `NOT CONNECTED`. After pasting the copied setting and one Claude Code reply, the rings show the 5H and WEEK percentages that Claude Code's `/usage` shows.
 - The SESSION strip shows the focused Claude Code session's lines, time, cost and CTX, and follows focus within 5 s.
 - The tab strip lists every tab and switches on click; `⇈` shows STANDBY with a chip and a radar dot per tab; a chip there shows that tab with the strip back, and `Expand all` restores every tab.
 - An agent waiting on you turns its unit card red, puts `▲ ALERT` in the top bar and makes NOVA WORRIED after a minute. Clicking the alert focuses that agent.
 - When an agent finishes a turn, the event log adds `finished`, and `Finish 3 agent turns` advances. The third turn adds `★ Quest done` and XP.
+- An agent that waits or finishes while you are elsewhere raises `INBOX n`; it stays after you glance at its pane, a click on its row goes there and clears it, and a wait you answer clears on its own.
 - The space rows' `↑`/`●` counts match `git status` in each space's terminal folder.
 - The CPU line gains a point every 15 s.

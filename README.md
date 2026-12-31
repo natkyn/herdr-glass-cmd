@@ -1,6 +1,6 @@
 # Glass Command
 
-A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corner brackets and ring gauges. It shows your Claude Code plan limits, agents and git, and has a small companion with daily quests and achievements. Tabs show as chips on a HUD strip; collapse them all and the center becomes a STANDBY radar. What it looks like and how it behaves is in [RECIPE.md](RECIPE.md).
+A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corner brackets and ring gauges. It shows your Claude Code plan limits, agents and git, and has a small companion with daily quests and achievements. Tabs show as chips on a HUD strip; collapse them all and the center becomes a STANDBY radar. An inbox keeps agents that waited on you or finished while you were away until you have looked at them. What it looks like and how it behaves is in [RECIPE.md](RECIPE.md).
 
 ## Install
 
@@ -8,6 +8,7 @@ A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corne
 2. Check the mods and switch to the layout:
    ```
    herdr-app check mods/glass-cmd
+   herdr-app check mods/agent-inbox
    herdr-app do layout.switch '{"name":"glass-cmd"}'
    ```
    `ctrl-shift-l` switches back to your old layout.

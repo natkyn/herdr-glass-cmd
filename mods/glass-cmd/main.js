@@ -10,7 +10,7 @@
 //   standby  the radar panel shown in the sheet's place when every tab is put away (standby.js)
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { props, run, appHome, setShared, nextCommand, window as appWindow } from "herdr";
+import { props, run, appHome, setShared, nextCommand, openOverlay, window as appWindow } from "herdr";
 import { spaces, agents, isDemo, demoLimits, DEMO } from "./demo.js";
 import { C, HEAD, MONO, tone, label, card, corners, ring, widthOf, WINDOWS, readLimits, left, when } from "./kit.js";
 import { Spaces, Units } from "./side.js";
@@ -23,6 +23,8 @@ import { Companion, Quests, Badges } from "./progress.js";
 import { Boot, Left, Fade, FADE_AT } from "./fx.js";
 import { Standby } from "./standby.js";
 import { syncStandby, collapseAll, expandAll } from "./open.js";
+// agent-inbox's state module (an exact copy: mods may not import across folders); the top bar keeps the list up to date.
+import { load as inboxLoad, track as inboxTrack, unread as inboxUnread } from "./inbox.js";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 const visible = () => appWindow()?.visible !== false;
@@ -34,6 +36,8 @@ class Top {
     // The one progress tracker (XP, quests, badges, event log) lives with the top bar.
     this.tracker = new Tracker();
     this.tracker.start(cx);
+    inboxLoad(cx);
+    cx.timer.every(5000, (cx) => inboxTrack(cx));
     // Commands for keys or the CLI: glass-cmd.collapse (every tab away: STANDBY) / glass-cmd.expand (every tab back).
     const COMMANDS = { collapse: collapseAll, expand: expandAll };
     cx.spawn(async (cx) => { for (;;) { const c = await nextCommand(); COMMANDS[c]?.(); cx.notify(); } });
@@ -65,10 +69,26 @@ class Top {
         .loop("opacity", { from: 0.1, to: 1, period: 800 }));
   }
 
+  /** INBOX n: agents that waited or finished and you haven't looked at yet (agent-inbox). */
+  inbox() {
+    const list = isDemo() ? [{ kind: "blocked" }, { kind: "done" }] : inboxUnread();
+    const n = list.length;
+    const hot = list.some((i) => i.kind === "blocked");
+    const color = hot ? C.hot : n ? C.cyan : C.muted;
+    return h_flex().id("cmd-inbox").flex_none().items_center().gap(8).px(10).py(5).rounded(4).cursor_pointer()
+      .border_1().border_color(n ? (hot ? "#fb7a8459" : "#22d3ee59") : "#22d3ee24").text_size(13)
+      .hover((s) => s.bg("#22d3ee1f"))
+      .tooltip(n ? `${n} unread: open the inbox` : "Inbox: nothing waiting")
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click(() => openOverlay({ mod: "agent-inbox", kind: "popup", width: 400, height: 520 }))
+      .child(div().font_family(HEAD).text_size(10).font_weight(700).text_color(color).child("INBOX"))
+      .child(div().text_color(n ? C.text : C.muted).child(String(n)));
+  }
+
   render(cx) {
     syncStandby();
     // Demo mode shows sample agents: they must not count toward your own progress.
-    if (!isDemo()) this.tracker.observe();
+    if (!isDemo()) { this.tracker.observe(); inboxTrack(cx); }
     const list = agents();
     const run_ = list.filter((a) => a.status === "working").length;
     const wait = list.filter((a) => a.status === "blocked").length;
@@ -91,6 +111,7 @@ class Top {
         .child(div().text_color(C.muted).child(`○ ${idle} IDLE`))
         .child(div().text_color(wait ? C.hot : C.muted).child(`▲ ${wait} WAIT`)))
       .child(div().flex_1())
+      .child(this.inbox())
       .when(wait > 0, (el) => el.child(this.alert(list.filter((a) => a.status === "blocked"))))
       .child(sep())
       .child(div().flex_none().font_family(HEAD).text_size(16).child(`${pad2(now.getHours())}:${pad2(now.getMinutes())}`))

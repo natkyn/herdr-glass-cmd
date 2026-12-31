@@ -1,0 +1,11 @@
+{
+  "place": "right",
+  "size": 340,
+  "title": "Inbox",
+  "palette": [
+    { "title": "Inbox: open", "command": "mod.open", "args": { "name": "agent-inbox" }, "words": "agents needs you unread" },
+    { "title": "Inbox: go to the next unread agent", "command": "agent-inbox.next", "words": "agents jump" },
+    { "title": "Inbox: mark the focused agent unread", "command": "agent-inbox.mark", "words": "agents unread later" },
+    { "title": "Inbox: mark all read", "command": "agent-inbox.read-all", "words": "agents clear" }
+  ]
+}
