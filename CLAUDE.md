@@ -8,4 +8,4 @@ Herdr 的指揮中心版面：HUD 框角、Claude 用量環形錶、agent 名冊
 - `RECIPE.md` 要和實際檔案一致：改了外觀或行為就一起改。
 - 寫 Herdr mod 的規則在 Herdr home 的 `AGENTS.md`。這裡踩過的坑寫在 `RECIPE.md` 的「Watch out」。
 - 驗收時另外量 CPU：Herdr 的程序 `herdr-app`，各量 60 秒比較。
-- git 是沒有遠端的本機 repo。要放上 GitHub 前看 `docs/發布前清單.md`。
+- git 遠端是公開的 GitHub repo `natkyn/herdr-glass-cmd`（分支 `main`，topic `herdr-layout`，會被 herdr.dev/layouts 收錄）。推送就等於公開發布：推之前照 `CLAUDE.md` 的規則確認沒有個人資料，並問使用者。
