@@ -20,6 +20,25 @@ A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corne
 
 You need `node` and `git` on PATH.
 
+## Update
+
+Herdr updates itself, but not the mods and layouts you copied in, and nothing tells you about a new version. What changed is in [CHANGELOG.md](CHANGELOG.md); on GitHub, **Watch** shows you new commits and releases.
+
+1. Get the new files: `git pull` in your clone, or download the repo again (`git clone https://github.com/natkyn/herdr-glass-cmd`).
+2. From the repo folder, copy them over the old ones.
+
+   macOS, Linux or Git Bash:
+   ```
+   cp -r layouts mods themes ~/.config/herdr-app/
+   ```
+   PowerShell:
+   ```
+   Copy-Item layouts, mods, themes ~\.config\herdr-app\ -Recurse -Force
+   ```
+3. Herdr reloads on its own. Run `herdr-app check mods/glass-cmd` and `herdr-app check mods/agent-inbox` if something looks off.
+
+This overwrites files of the same name, so save your own edits first (or if you renamed files when installing, copy those by hand). Your level, quests, usage history and inbox live in `~/.config/herdr-app/data/` and stay.
+
 ## Sharing a screenshot
 
 Add `"demo": true` to the top bar's props in `layouts/glass-cmd.json` (the node with `"role": "top"`). Every glass-cmd panel then shows sample spaces, agents and progress instead of yours, and nothing is recorded. Remove it to go back. The terminal and tab bar still show your shown space, so open a throwaway space for the picture.
@@ -29,7 +48,7 @@ Add `"demo": true` to the top bar's props in `layouts/glass-cmd.json` (the node 
 - `git status`, `git config user.email` and `git log` in the folders of your open spaces (every 30–60 s, paused while the window is hidden).
 - `node mods/glass-cmd/probe.js` every 15 s for CPU and memory.
 - `hc get <terminal>` for agents' status messages, and `~/.claude/sessions/<pid>.json` for the focused session's id. Nothing else in `~/.claude` is read.
-- It writes only under `<herdr home>/data/glass-usage/` and `<herdr home>/data/glass-cmd/`. No network access, no login data.
+- It writes only under `<herdr home>/data/`: `glass-usage/`, `glass-cmd/` and `agent-inbox/`. No network access, no login data.
 
 ## Development
 
