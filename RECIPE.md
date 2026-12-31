@@ -10,7 +10,7 @@ The window has 10 px padding and 10 px gaps, `window_blur` on, and `mods/glass-c
 
 The palette is: panel `#06101c73`, hairline `#22d3ee38`, accent cyan `#22d3ee`, text `#f4fbff`, muted `#b7d3e0`, warning `#fbbf24`, alert `#fb7a84`, good `#4ade80`. A gauge or bar is cyan below 75%, amber from 75% and red from 90%.
 
-Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The columns built from Herdr's own mods get theirs from 10 px `edge` blocks at their top and bottom.
+Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left and center columns themselves have no frame, only a faint `#050c1614` tint, so there is one layer of cards and not cards inside frames.
 
 1. **Top bar** (46 px, full width, draggable). It holds:
    - a breathing dot and `HERDR // CMD` in Orbitron;
@@ -26,8 +26,8 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The colu
      - The name, `Lv.n · stage s / 4` and an XP bar.
      - A speech bubble.
      - `Fed 182k tok · Streak 5d · Evolves Lv.10`.
-   - **SPACES // GIT:** one row per space with its branch, `↑n` commits to push (amber) and `●n` uncommitted files (cyan). A small rotating radar shows one blip per space with changes.
-   - **UNITS:** one card per agent with the space, a status word, what it is doing now, the program, the tab and `T+` time.
+   - **SPACES // GIT** (a glass card, as tall as up to six rows): one row per space with its branch, `↑n` commits to push (amber) and `●n` uncommitted files (cyan). A small rotating radar shows one blip per space with changes.
+   - **UNITS** (a glass card, the rest of the column): one card per agent with the space, a status word, what it is doing now, the program, the tab and `T+` time.
    - A faint cyan scan line sweeps the companion, spaces and units, up and down, every 12 s.
 3. **Center:**
    - The tab bar.
@@ -49,7 +49,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The colu
 ## How it behaves
 
 - **Agent status:**
-  - Working is cyan with a pulsing dot: RUNNING, `Now: <its status message>`.
+  - Working is cyan with a pulsing dot: RUNNING, `Now: <its status message>` (or `Working…` before it reports one).
   - Blocked is red: WAITING, `Needs you: <message>`. The card border flashes, and the top bar shows the alert.
   - Done is green: DONE, `Done. Take a look`.
   - Idle is muted: `Idle 1h 12m`.
@@ -117,8 +117,8 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The colu
 - **Layout `layouts/glass-cmd.json`:**
   - `root` column: `cmd-top` (46) and `body`.
   - `body` row:
-    - `sidebar` (280): edge, sheet-side `top`, `glass-cmd {role:"left", name:"NOVA"}`, sheet-side `foot`, edge.
-    - `work`: edge, `cmd-tabs {no_buttons:true}` (46), `glass-cmd {role:"session"}` (34), the stock `work-body` (sheet with the active tab's panes and the files/changes panel), edge.
+    - `sidebar` (280, background `#050c1614`, no border, gap 8): sheet-side `top` and `foot` on a dark `#06101cb3` strip with radius 6 (so they stay readable over a bright desktop), and `glass-cmd {role:"left", name:"NOVA"}` between them.
+    - `work` (background `#050c1614`, no border): `cmd-tabs {no_buttons:true}` (46), `glass-cmd {role:"session"}` (34), the stock `work-body` (sheet with the active tab's panes and the files/changes panel).
     - `right` (310): `quota`, `quests`, `badges`, `system`, `log`.
   - `floating`: `glass-cmd {role:"boot"}` at top center.
   - Theme `themes/glass-cmd.json`.
@@ -128,7 +128,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The colu
   | --- | --- | --- |
   | `top` | `main.js` | the top bar |
   | `quota` | `main.js` | the plan limits |
-  | `edge` | `main.js` | corner brackets |
+  | `edge` | `main.js` | corner brackets for a frame (not used by this layout) |
   | `left` | `fx.js` | companion, spaces and units, plus the scan line |
   | `session` | `session.js` | the SESSION strip |
   | `quests`, `badges`, `companion` | `progress.js` | quests, achievements, the companion |

@@ -115,20 +115,6 @@
           "type": "column",
           "children": [
             {
-              "id": "side-edge-top",
-              "type": "block",
-              "size": {
-                "px": 10
-              },
-              "content": {
-                "mod": "glass-cmd",
-                "props": {
-                  "role": "edge",
-                  "side": "top"
-                }
-              }
-            },
-            {
               "id": "sidebar-top",
               "type": "block",
               "content": {
@@ -140,7 +126,9 @@
               "size": {
                 "px": 46
               },
-              "window_drag": true
+              "window_drag": true,
+              "background": "#06101cb3",
+              "radius": 6
             },
             {
               "id": "sidebar-lists",
@@ -164,21 +152,9 @@
               },
               "size": {
                 "px": 32
-              }
-            },
-            {
-              "id": "side-edge-bottom",
-              "type": "block",
-              "size": {
-                "px": 10
               },
-              "content": {
-                "mod": "glass-cmd",
-                "props": {
-                  "role": "edge",
-                  "side": "bottom"
-                }
-              }
+              "background": "#06101cb3",
+              "radius": 6
             }
           ],
           "size": {
@@ -187,31 +163,14 @@
           "min": 44,
           "max": 480,
           "resizable": false,
-          "background": "chrome",
+          "background": "#050c1614",
           "radius": 6,
-          "border": {
-            "width": 1,
-            "color": "border"
-          }
+          "gap": 8
         },
         {
           "id": "work",
           "type": "column",
           "children": [
-            {
-              "id": "work-edge-top",
-              "type": "block",
-              "size": {
-                "px": 10
-              },
-              "content": {
-                "mod": "glass-cmd",
-                "props": {
-                  "role": "edge",
-                  "side": "top"
-                }
-              }
-            },
             {
               "id": "tabs",
               "type": "block",
@@ -364,29 +323,11 @@
               "size": {
                 "px": 8
               }
-            },
-            {
-              "id": "work-edge-bottom",
-              "type": "block",
-              "size": {
-                "px": 10
-              },
-              "content": {
-                "mod": "glass-cmd",
-                "props": {
-                  "role": "edge",
-                  "side": "bottom"
-                }
-              }
             }
           ],
           "resizable": false,
-          "background": "chrome",
-          "radius": 6,
-          "border": {
-            "width": 1,
-            "color": "border"
-          }
+          "background": "#050c1614",
+          "radius": 6
         },
         {
           "id": "right",

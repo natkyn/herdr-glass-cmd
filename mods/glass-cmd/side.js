@@ -115,9 +115,11 @@ export class Spaces {
       .child(this.radar())
       .child(div().id("cmd-space-new").text_size(15).text_color(C.muted).cursor_pointer().hover((s) => s.text_color(C.cyan))
         .tooltip("New space").on_click(() => run("space.new")).child("+"));
-    return sized(this, v_flex().size_full().px(8).pt(8).gap(2).overflow_y_scrollbar()
+    // The heading stays put; only the rows scroll.
+    return sized(this, v_flex().size_full().px(8).pt(8).pb(6).gap(2)
       .when(!this.narrow, (e) => e.child(head))
-      .children(list.map((s, i) => this.row(s, i))));
+      .child(v_flex().id("cmd-space-rows").flex_1().min_h(0).gap(2).pr(8).overflow_y_scrollbar()
+        .children(list.map((s, i) => this.row(s, i)))));
   }
 }
 
@@ -168,7 +170,7 @@ export class Units {
     const blocked = a.status === "blocked";
     const msg = a.status === "working" || blocked ? this.msg.get(a.address) : null;
     const since = a.since ? ago(Date.now() - a.since) : "";
-    const note = blocked ? `Needs you${msg ? `: ${msg}` : ""}` : msg ? `Now: ${msg}` : a.status === "done" ? "Done. Take a look" : `Idle ${since}`;
+    const note = blocked ? `Needs you${msg ? `: ${msg}` : ""}` : msg ? `Now: ${msg}` : a.status === "working" ? "Working…" : a.status === "done" ? "Done. Take a look" : `Idle ${since}`;
     const el = div().id(`cmd-unit-${a.address}`).relative().flex_none().rounded(4).cursor_pointer()
       .border_1().border_color(blocked ? C.hot : a.status === "working" ? "#22d3ee73" : C.line)
       .bg(blocked ? "#fb7a8414" : "#22d3ee08")
@@ -210,9 +212,11 @@ export class Units {
     const head = h_flex().items_center().px(8).pb(4)
       .child(label("UNITS")).child(div().flex_1())
       .child(div().text_size(10.5).text_color(C.muted).child(`${String(list.length).padStart(2, "0")} ONLINE`));
-    return sized(this, v_flex().size_full().px(8).pt(10).gap(8).overflow_y_scrollbar()
+    // The heading stays put; only the cards scroll.
+    return sized(this, v_flex().size_full().px(8).pt(10).pb(8).gap(8)
       .when(!this.narrow, (e) => e.child(head))
-      .when(!list.length && !this.narrow, (e) => e.child(div().px(8).text_size(12).text_color(C.muted).child("No agents.")))
-      .children(list.map((a) => this.unit(a))));
+      .child(v_flex().id("cmd-unit-cards").flex_1().min_h(0).gap(8).pr(8).overflow_y_scrollbar()
+        .when(!list.length && !this.narrow, (e) => e.child(div().px(8).text_size(12).text_color(C.muted).child("No agents.")))
+        .children(list.map((a) => this.unit(a)))));
   }
 }

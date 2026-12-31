@@ -3,7 +3,7 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, spaces } from "herdr";
-import { C, HEAD, corners, readLimits } from "./kit.js";
+import { C, HEAD, corners, card, readLimits } from "./kit.js";
 import { Companion } from "./progress.js";
 import { Spaces, Units } from "./side.js";
 
@@ -92,8 +92,7 @@ export class Left {
       .child(v_flex().size_full().gap(10)
         .child(div().h(250).flex_none().child(this.companion.render(cx)))
         // Spaces as tall as their rows (up to 6), units take the rest.
-        .child(div().h(Math.min(6, Math.max(1, spaces().length)) * 34 + 46).flex_none().child(this.spaces.render(cx)))
-        .child(div().h(1).flex_none().mx(8).bg(C.line))
-        .child(div().flex_1().min_h(0).child(this.units.render(cx))));
+        .child(div().h(Math.min(6, Math.max(1, spaces().length)) * 36 + 58).flex_none().child(card(this.spaces.render(cx))))
+        .child(div().flex_1().min_h(0).child(card(this.units.render(cx)))));
   }
 }
