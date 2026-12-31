@@ -189,17 +189,23 @@
           "type": "column",
           "children": [
             {
-              "id": "tabs",
+              "id": "standby-strip",
               "type": "block",
+              "size": {
+                "px": 64
+              },
               "content": {
-                "mod": "cmd-tabs",
+                "mod": "glass-cmd",
                 "props": {
-                  "no_buttons": true
+                  "role": "standby",
+                  "strip": true
                 }
               },
-              "size": {
-                "px": 46
-              },
+              "padding": [
+                6,
+                8
+              ],
+              "children": [],
               "window_drag": true
             },
             {
@@ -316,6 +322,20 @@
                     "width": 1,
                     "color": "border"
                   }
+                },
+                {
+                  "id": "standby",
+                  "type": "block",
+                  "content": {
+                    "mod": "glass-cmd",
+                    "props": {
+                      "role": "standby"
+                    }
+                  },
+                  "hidden": true,
+                  "background": "#06101c59",
+                  "radius": 6,
+                  "children": []
                 },
                 {
                   "id": "sheet-right-margin",

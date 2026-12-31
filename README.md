@@ -1,6 +1,6 @@
 # Glass Command
 
-A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corner brackets and ring gauges. It shows your Claude Code plan limits, agents and git, and has a small companion with daily quests and achievements. What it looks like and how it behaves is in [RECIPE.md](RECIPE.md).
+A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corner brackets and ring gauges. It shows your Claude Code plan limits, agents and git, and has a small companion with daily quests and achievements. Tabs show as chips on a HUD strip; collapse them all and the center becomes a STANDBY radar. What it looks like and how it behaves is in [RECIPE.md](RECIPE.md).
 
 ## Install
 
@@ -8,7 +8,6 @@ A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corne
 2. Check the mods and switch to the layout:
    ```
    herdr-app check mods/glass-cmd
-   herdr-app check mods/cmd-tabs
    herdr-app do layout.switch '{"name":"glass-cmd"}'
    ```
    `ctrl-shift-l` switches back to your old layout.
@@ -43,5 +42,4 @@ node scripts/sync.js
 
 MIT (see `LICENSE`), except:
 
-- `mods/cmd-tabs/` is a modified copy of Herdr's built-in `sheet-tabs` mod and stays under the Apache License 2.0 (`mods/cmd-tabs/LICENSE`). The changes are listed at the top of its `main.js`.
 - The fonts in `mods/glass-cmd/fonts/` (Orbitron, Share Tech Mono) are under the SIL Open Font License (the `*-OFL.txt` files beside them).

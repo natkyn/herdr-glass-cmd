@@ -7,9 +7,10 @@
 //   system CPU and memory load (system.js, probe.js)
 //   companion, quests, badges  the XP companion, daily quests, achievements (progress.js, track.js)
 //   left   companion + spaces + units in one block with a scan line; boot  the boot sequence (fx.js)
+//   standby  the radar panel shown in the sheet's place when every tab is put away (standby.js)
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { props, run, appHome, setShared, window as appWindow } from "herdr";
+import { props, run, appHome, setShared, nextCommand, window as appWindow } from "herdr";
 import { spaces, agents, isDemo, demoLimits, DEMO } from "./demo.js";
 import { C, HEAD, MONO, tone, label, card, corners, ring, widthOf, WINDOWS, readLimits, left, when } from "./kit.js";
 import { Spaces, Units } from "./side.js";
@@ -20,6 +21,8 @@ import { readHistory, forecast } from "./burn.js";
 import { Tracker } from "./track.js";
 import { Companion, Quests, Badges } from "./progress.js";
 import { Boot, Left, Fade, FADE_AT } from "./fx.js";
+import { Standby } from "./standby.js";
+import { syncStandby, collapseAll, expandAll } from "./open.js";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 const visible = () => appWindow()?.visible !== false;
@@ -31,6 +34,9 @@ class Top {
     // The one progress tracker (XP, quests, badges, event log) lives with the top bar.
     this.tracker = new Tracker();
     this.tracker.start(cx);
+    // Commands for keys or the CLI: glass-cmd.collapse (every tab away: STANDBY) / glass-cmd.expand (every tab back).
+    const COMMANDS = { collapse: collapseAll, expand: expandAll };
+    cx.spawn(async (cx) => { for (;;) { const c = await nextCommand(); COMMANDS[c]?.(); cx.notify(); } });
     cx.timer.every(15000, (cx) => { if (visible()) cx.notify(); });
   }
 
@@ -60,6 +66,7 @@ class Top {
   }
 
   render(cx) {
+    syncStandby();
     // Demo mode shows sample agents: they must not count toward your own progress.
     if (!isDemo()) this.tracker.observe();
     const list = agents();
@@ -178,7 +185,7 @@ class Edge {
   }
 }
 
-const ROLES = { top: Top, quota: Quota, edge: Edge, spaces: Spaces, units: Units, session: Session, log: Log, system: System, companion: Companion, quests: Quests, badges: Badges, boot: Boot, left: Left };
+const ROLES = { top: Top, quota: Quota, edge: Edge, spaces: Spaces, units: Units, session: Session, log: Log, system: System, companion: Companion, quests: Quests, badges: Badges, boot: Boot, left: Left, standby: Standby };
 
 export default class GlassCmd extends View {
   init(p, cx) {
