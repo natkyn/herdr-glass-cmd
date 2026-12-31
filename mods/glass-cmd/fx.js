@@ -8,7 +8,7 @@ import { Companion } from "./progress.js";
 import { Spaces, Units } from "./side.js";
 
 /** When each role fades in (ms after it starts): after the boot box, left to right. */
-export const FADE_AT = { top: 2300, edge: 2500, companion: 2500, left: 2500, session: 2700, quota: 2800, quests: 2900, badges: 3000, system: 3100, log: 3200 };
+export const FADE_AT = { top: 2300, edge: 2500, companion: 2500, left: 2500, session: 2700, quota: 2800, cost: 2850, quests: 2900, badges: 3000, system: 3100, log: 3200 };
 const LINE_MS = 280;
 
 /** Fades a role's panel in once, `at` ms after it starts. */

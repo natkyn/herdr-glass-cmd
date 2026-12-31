@@ -18,6 +18,8 @@ A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corne
    ```
    Already have a statusline? Keep it: add ` -- <your command>` after `tap.js`, and tap.js passes the same input to it and prints its output.
 
+4. Optional: press **Turn on** in the cost card to see what your Claude Code use would cost at API prices, per day, project and model ([the ledger](preview-ledger.png)). It is off until you do, because it reads Claude Code's transcripts (see below). To hide the card: Settings > Look > Cost card.
+
 You need `node` and `git` on PATH.
 
 ## Update
@@ -47,7 +49,8 @@ Add `"demo": true` to the top bar's props in `layouts/glass-cmd.json` (the node 
 
 - `git status`, `git config user.email` and `git log` in the folders of your open spaces (every 30–60 s, paused while the window is hidden).
 - `node mods/glass-cmd/probe.js` every 15 s for CPU and memory.
-- `hc get <terminal>` for agents' status messages, and `~/.claude/sessions/<pid>.json` for the focused session's id. Nothing else in `~/.claude` is read.
+- `hc get <terminal>` for agents' status messages, and `~/.claude/sessions/<pid>.json` for the focused session's id. Nothing else in `~/.claude` is read, unless you turn on the cost card.
+- **Cost card, only when turned on:** `node mods/glass-cmd/ledger.js` every minute. It reads what is new in `~/.claude/projects` and keeps, per reply, the time, folder, session id, model and token counts. Those files hold your conversations: no text from them is kept or shown. **Turn off** at the bottom of the ledger stops it.
 - It writes only under `<herdr home>/data/`: `glass-usage/`, `glass-cmd/` and `agent-inbox/`. No network access, no login data.
 
 ## Development

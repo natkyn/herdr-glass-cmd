@@ -44,11 +44,18 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
      - at the bottom `◢ STANDBY ◤`, `n tabs collapsed · n need you · n running` and `Click a tab to open it`.
 4. **Right column** (310 px), top to bottom:
    - **CLAUDE // QUOTA** (235 px): two 96 px ring gauges, 5H and WEEK, each with a dashed outer ring and `↻ time to reset`. Below them, `5H BURN` (%/h and whether it lasts to the reset) and `WEEK FORECAST` (≈ % at reset).
+   - **COST // API VALUE** (112 px): `TODAY` with the amount in Orbitron, seven small bars (today's bright), then `7 DAYS $…` and `TOP <project>`. `LEDGER ›` at the right of the heading; the whole card is a button. Until it is turned on: `OFF`, one sentence on what it reads, and `Turn on`.
    - **DAILY QUESTS** (178 px): four quests with a check box, a progress bar and `+XP`. The heading shows `n/4 · resets 13h 28m`.
    - **ACHIEVEMENTS** (150 px): 12 badges in two rows of six. A won badge is green with its icon; a locked one shows `?`. Below: `★ New: <name>` for a day, else `Next: <name>. <how>`.
    - **SYSTEM** (162 px): a CPU line for the last 5 minutes, then 20-segment bars for CPU and MEM (with `used / total GB`).
    - **EVENT LOG** (the rest): `HH:MM  space / tab  started | waiting on you | finished | stopped | joined | left`. Quests, level-ups and achievements show in green with a ★.
-5. **Boot box** (floating, top center): shown when the layout opens. Seven lines appear 280 ms apart:
+5. **Ledger** (a dialog, 72% × 78% of the window, from the cost card, ![ledger](preview-ledger.png)), top to bottom:
+   - `COST // LEDGER`, the ranges `7D` `30D` `ALL`, `COPY CSV` and `✕`;
+   - four tiles: `TODAY` (sessions), `LAST 7 DAYS`, `LAST 30 DAYS` (active days), `PER ACTIVE DAY` (the highest day);
+   - `PER DAY`: one bar per day with two or three money lines, today's bar bright; per week when the range is over 62 days;
+   - `BY PROJECT` (name, bar, API value, share) and `BY MODEL` (tokens, API value, share);
+   - a footer: that it is not a bill, `Covers n%`, the price list's month, `Turn off`.
+6. **Boot box** (floating, top center): shown when the layout opens. Seven lines appear 280 ms apart:
    - `HERDR // CMD  BOOT SEQUENCE`
    - `CORE`, `QUOTA LINK`, `AGENT BUS`, `GIT SCAN` and `COMPANION`, each with a dashed leader to its value. The values come from the live state, such as `6 UNITS ONLINE`. `NOT CONNECTED` shows in amber.
    - `ALL SYSTEMS NOMINAL` (green)
@@ -77,6 +84,13 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   - `+` → `space.new`.
   - The quota card's copy button copies the statusLine setting.
 - **Hovers:** tooltips on rings (the exact reset time), spaces (folder, branch, ahead, behind, dirty), units, quests, badges (how to win them) and the cost.
+- **Cost card and ledger:**
+  - Off until `Turn on` is pressed (`data/glass-cmd/ledger/on`). `Turn off` stops the reading and keeps what was added up.
+  - The value is what the same tokens cost at Anthropic's API prices (`prices.json`: input, output, cache reads, 5-minute and 1-hour cache writes, fast mode, US-only, Haiku 5.5's long-prompt card, web searches), worked out once per reply. A model without a price counts its tokens and shows `no price`.
+  - A project is the repo around the reply's folder, else the folder. Projects with the same folder name share a row; its tooltip lists the folders.
+  - A click on a bar limits the two tables and the CSV to it; a second click clears it. A bar's tooltip has its five dearest projects.
+  - `Covers n%` compares recent sessions with Claude Code's own cost (from the statusline). It is under 100% because some background requests are not in the transcripts.
+  - Settings > Look > Cost card hides the card. The command `glass-cmd.ledger` opens the ledger.
 - **Companion mood**, the first one that applies:
 
   | Mood | When | Eye |
@@ -127,6 +141,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   | plan limits | every 10 s |
   | agents' status messages | every 5 s |
   | system load | every 15 s |
+  | transcripts, when the cost card is on | every 60 s |
 
 ## Built from
 
@@ -135,7 +150,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   - `body` row:
     - `sidebar` (280, background `#050c1614`, no border, gap 8): sheet-side `top` and `foot` on strips of the card color `#06101c73` with radius 6 (so they stay readable over a bright desktop). The top strip is 57 px: the stock search row keeps 11 px above itself, so an 11 px empty row below centers it, and `glass-cmd {role:"left", name:"NOVA"}` between them.
     - `work` (background `#050c1614`, no border): `standby-strip` = `glass-cmd {role:"standby", strip:true}` (64, padding 6 8, `window_drag`), `session` = `glass-cmd {role:"session"}` (34), and `work-body`: the stock sheet (the active tab's panes and the files/changes panel) followed by `standby` = `glass-cmd {role:"standby"}` (hidden, background `#06101c59`, radius 6).
-    - `right` (310): `quota`, `quests`, `badges`, `system`, `log`.
+    - `right` (310): `quota`, `cost`, `quests`, `badges`, `system`, `log`.
   - `floating`: `glass-cmd {role:"boot"}` at top center.
   - Theme `themes/glass-cmd.json`.
 - **Layout `layouts/glass-cmd-light.json`:** built from the dark one by `scripts/make-light.js` (same tree; other `theme`, `colors`, root image and hex node backgrounds). Change the dark layout, then run the script; don't edit the light file.
@@ -151,21 +166,23 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   | `quests`, `badges`, `companion` | `progress.js` | quests, achievements, the companion |
   | `system` | `system.js` | system load |
   | `log` | `log.js` | the event log |
+  | `cost`, `ledger` | `cost.js` | the cost card and its dialog |
   | `boot` | `fx.js` | the boot box |
   | `standby` | `standby.js` | the STANDBY panel; with `strip: true` the tab strip |
 
   - The other roles fade in through `fx.js` `Fade` (opacity transition, `cx.timer.after`).
   - `demo.js` wraps `agents()` and `spaces()` and holds the sample data; the other files read agents and spaces through it, so demo mode switches everything at once.
   - `kit.js` holds both palettes. Every copy calls `setSkin()` first in `render`: a dark `theme().foreground` means the light palette. All copies together read the theme at most twice a second: reading it on every render cost about 3% of a core. `C.<name>` reads the current palette, `ink("#22d3ee1f")` turns a dark-palette literal into its light counterpart with the same alpha, and `live(() => ({…}))` wraps color tables kept at module level.
-  - `open.js` collapses and expands the shown space's tabs and has `syncStandby()`, which the top bar calls on every render to show and hide `session`, `sheet`, `standby`, `standby-strip` and `sheet-left-margin` (`layout.show`/`layout.hide`, only when a node is wrong). The top bar also takes the commands `glass-cmd.collapse` and `glass-cmd.expand`.
+  - `ledger.js` (plain Node) reads `<Claude folder>/projects/**/*.jsonl` from where it stopped last time, whole lines only, and adds up `usage` per day, project and model. It counts a message id once (a reply is written once per content block, and a forked session repeats old ones) and takes the last line's numbers. It writes `ledger.json` (the totals) and `state.json` (positions and counted ids), and prints only counts. About 5 s for 2.5 GB the first time, under a second after.
+  - `open.js` collapses and expands the shown space's tabs and has `syncStandby()`, which the top bar calls on every render to show and hide `session`, `sheet`, `standby`, `standby-strip` and `sheet-left-margin` (`layout.show`/`layout.hide`, only when a node is wrong). The top bar also takes the commands `glass-cmd.collapse`, `glass-cmd.expand` and `glass-cmd.ledger`.
   - `inbox.js` is an exact copy of `mods/agent-inbox/inbox.js` (a mod may not import from another mod's folder). The top bar calls its `track()` on each render and every 5 s, so the inbox is kept even when its panel is not on screen.
   - `track.js` is the one progress tracker. It lives in the top bar, watches `agents()` on each render and polls git and the token ledger. It saves `data/glass-cmd/progress.json` and publishes `shared("glass-cmd.progress")` and `shared("glass-cmd.log")` for the other parts.
   - Drawing: rings and the CPU line use `window.paint_path` with `PathBuilder`. The companion is `art/core-1..4.svg` and `flame.svg` (single color, tinted), with `div` layers for the halo, eye and antenna. The radar is `art/radar.svg`, plus `art/sweep.svg` with `.spin(3000)`. STANDBY's radar is `art/standby-dial.svg`, `standby-ring1.svg`, `standby-ring2.svg`, `standby-sweep.svg` (520 px viewBox, tinted, the sweep at `#22d3ee99` with `.spin(4000)`) and `hex.svg`; the strip's buttons use `art/collapse-all.svg` and `art/expand-all.svg`.
   - Animation is native only: `.loop("opacity" | "top")`, `.transition("opacity")` and `.spin`.
   - `herdr` calls: `agents`, `spaces`, `panes`, `focused`, `props`, `layout`, `openOverlay` (the new-tab and tab menus), `shared`/`setShared`, `run` (`agent.focus`, `space.select`, `space.new`, `tab.select`/`settle`/`unsettle`/`rename`, `layout.show`/`hide`/`select`, window commands), `exec`, `hc` (`get <terminal> --json` for status messages and the foreground pid), `readTextFile`, `appHome`, `home` and `window`.
-  - Programs it runs: `git` (`status --porcelain=v2 --branch`, `config user.email`, `log --all --since=<midnight> --author=<email>`) and `node mods/glass-cmd/probe.js` (CPU over 0.5 s, memory, as JSON).
+  - Programs it runs: `git` (`status --porcelain=v2 --branch`, `config user.email`, `log --all --since=<midnight> --author=<email>`) `node mods/glass-cmd/ledger.js <data folder>` (only with the cost card on) and `node mods/glass-cmd/probe.js` (CPU over 0.5 s, memory, as JSON).
   - Files outside its folder:
-    - It reads `~/.claude/sessions/<pid>.json` for the session id only (never the other files there).
+    - It reads `~/.claude/sessions/<pid>.json` for the session id only (never the other files there), and, only with the cost card on, `~/.claude/projects/**/*.jsonl` for times, folders, ids, models and token counts (never keeping text).
     - It reads and writes under `<herdr home>/data/glass-usage/` and `<herdr home>/data/glass-cmd/`.
 - **Mod `agent-inbox`** (`place: none`; in other layouts it is pinned over the title bar; colors from `theme()`; its own repo is herdr-agent-inbox): agents that need a look, in one list that remembers.
   - An item comes in **unread** when an agent starts waiting on you (`blocked`) or finishes while you are away (`done`). A wait clears itself once the agent moves on (you answered). A finish stays unread until you open it from the inbox or mark it read, even after Herdr turns `done` into `idle` because you looked; the footer toggle `Auto-read when seen` changes that.
@@ -191,6 +208,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
 - The Session strip finds the session through the focused terminal's foreground pid. It shows nothing for other agents.
 - A hidden block's mod stops running. So STANDBY's blocks are shown and hidden by the top bar, which is always on screen (a block cannot hide itself and come back). A command sent to a hidden mod (`glass-cmd.<command>`) is not received either.
 - A mod may not import from another mod's folder (`../agent-inbox/inbox.js` fails the check), and a hidden block's copy never starts. So the inbox is tracked from glass-cmd's top bar through its own copy of `inbox.js`: change `mods/agent-inbox/inbox.js`, then copy it over.
+- The transcripts hold whole conversations. `ledger.js` must never write, print or log anything from them but the fields above. Claude Code deletes them after about a month: the ledger keeps the days, so never rebuild `ledger.json` from scratch.
 - Never keep a color from `C` at module level: module code runs once and is shared by both layouts, so it would keep the first palette. Use `live()`.
 - Name the layout's theme for both appearances (`"theme": { "light": "glass-cmd", "dark": "glass-cmd" }`, the light layout likewise). With a single name, once someone changes Appearance in Settings Herdr saves a pair for the layout and fills the other half with its own theme (`paper` or `ink`): the terminal then gets dark text on dark glass. A pair saved earlier in `layouts/.state/<layout>.json` still wins over the file.
 - `window_blur` turns off `corners`. Keep `sheet-left-margin` in the tree: `syncStandby()` shows it while the sidebar is hidden.
@@ -202,6 +220,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
 - With no statusline set, the quota card shows `NOT CONNECTED`. After pasting the copied setting and one Claude Code reply, the rings show the 5H and WEEK percentages that Claude Code's `/usage` shows.
 - The SESSION strip shows the focused Claude Code session's lines, time, cost and CTX, and follows focus within 5 s.
 - `layout.switch {"name":"glass-cmd-light"}` shows the light version, with no light text left on light glass in the panels, STANDBY, the alert and the inbox; switching back shows the dark one unchanged.
+- With the cost card on, `Covers` in the ledger is 90% or more, and running `ledger.js` twice in a row adds nothing the second time.
 - The tab strip lists every tab and switches on click; `⇈` shows STANDBY with a chip and a radar dot per tab; a chip there shows that tab with the strip back, and `Expand all` restores every tab.
 - An agent waiting on you turns its unit card red, puts `▲ ALERT` in the top bar and makes NOVA WORRIED after a minute. Clicking the alert focuses that agent.
 - When an agent finishes a turn, the event log adds `finished`, and `Finish 3 agent turns` advances. The third turn adds `★ Quest done` and XP.

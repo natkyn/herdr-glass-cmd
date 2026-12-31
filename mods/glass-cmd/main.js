@@ -22,6 +22,7 @@ import { Tracker } from "./track.js";
 import { Companion, Quests, Badges } from "./progress.js";
 import { Boot, Left, Fade, FADE_AT } from "./fx.js";
 import { Standby } from "./standby.js";
+import { Cost, Ledger, openLedger } from "./cost.js";
 import { syncStandby, collapseAll, expandAll } from "./open.js";
 // agent-inbox's state module (an exact copy: mods may not import across folders); the top bar keeps the list up to date.
 import { load as inboxLoad, track as inboxTrack, unread as inboxUnread } from "./inbox.js";
@@ -38,8 +39,8 @@ class Top {
     this.tracker.start(cx);
     inboxLoad(cx);
     cx.timer.every(5000, (cx) => inboxTrack(cx));
-    // Commands for keys or the CLI: glass-cmd.collapse (every tab away: STANDBY) / glass-cmd.expand (every tab back).
-    const COMMANDS = { collapse: collapseAll, expand: expandAll };
+    // Commands for keys or the CLI: glass-cmd.collapse (every tab away: STANDBY) / glass-cmd.expand (every tab back) / glass-cmd.ledger.
+    const COMMANDS = { collapse: collapseAll, expand: expandAll, ledger: openLedger };
     cx.spawn(async (cx) => { for (;;) { const c = await nextCommand(); COMMANDS[c]?.(); cx.notify(); } });
     cx.timer.every(15000, (cx) => { if (visible()) cx.notify(); });
   }
@@ -217,7 +218,7 @@ class Edge {
   }
 }
 
-const ROLES = { top: Top, quota: Quota, edge: Edge, spaces: Spaces, units: Units, session: Session, log: Log, system: System, companion: Companion, quests: Quests, badges: Badges, boot: Boot, left: Left, standby: Standby };
+const ROLES = { top: Top, quota: Quota, edge: Edge, spaces: Spaces, units: Units, session: Session, log: Log, system: System, companion: Companion, quests: Quests, badges: Badges, boot: Boot, left: Left, standby: Standby, cost: Cost, ledger: Ledger };
 
 export default class GlassCmd extends View {
   init(p, cx) {
@@ -226,8 +227,8 @@ export default class GlassCmd extends View {
     const R = ROLES[pr.role];
     this.role = R ? new R() : null;
     this.role?.init?.(pr, cx);
-    // Every panel but the boot box fades in after the boot sequence.
-    if (this.role && pr.role !== "boot") { this.fade = new Fade(FADE_AT[pr.role] ?? 2500); this.fade.init(cx); }
+    // Every panel but the boot box fades in after the boot sequence (the ledger opens at once).
+    if (this.role && pr.role !== "boot" && pr.role !== "ledger") { this.fade = new Fade(FADE_AT[pr.role] ?? 2500); this.fade.init(cx); }
     // No role (herdr-app check): every role at once, so the check covers them all.
     if (!this.role) this.all = Object.values(ROLES).map((K) => { const r = new K(); r.init?.(pr, cx); return r; });
   }

@@ -32,7 +32,7 @@ const LIGHT = {
 // The dark literals the panels use (without alpha) and their light counterparts.
 const INK = {
   "22d3ee": "0a728c", "a5f3fc": "0a728c", "fb7a84": "c22537", "ffb3b9": "a01c2c", "ffc7cc": "a01c2c",
-  "4ade80": "14743a", "86efac": "14743a", "9cc0d0": "3d5c6c", "06101c": "ffffff", "0e2838": "d5ecf3",
+  "4ade80": "14743a", "86efac": "14743a", "9cc0d0": "3d5c6c", "06101c": "ffffff", "0a1622": "f1f8fa", "0e2838": "d5ecf3",
   "fbbf24": "c77700", "38bdf8": "0369a1", "c084fc": "8b3fd9", "f472b6": "c82a7e", "a3e635": "5a8a00",
 };
 

@@ -2,6 +2,12 @@
 
 Newest first. How to update: [README](README.md#update).
 
+## 2026-12-31 (4)
+
+- New cost card and ledger: what your Claude Code use would cost at API prices, per day, project and model, with a CSV copy. Off until you press **Turn on**. It goes back as far as Claude Code still has transcripts (about a month), and keeps counting from there.
+- New command: `glass-cmd.ledger`. New option: Settings > Look > Cost card.
+- The event log is shorter to make room.
+
 ## 2026-12-31 (3)
 
 - Fixed: terminal text was unreadable (dark on dark, or light on light) after switching layouts when Settings > Appearance didn't match the layout. If you still see it after updating, Herdr has saved the old theme choice: switch to another layout, delete `~/.config/herdr-app/layouts/.state/glass-cmd.json` (and `glass-cmd-light.json`), and switch back. That also resets the sizes you dragged in that layout.

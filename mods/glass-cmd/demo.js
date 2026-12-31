@@ -92,3 +92,19 @@ export function demoLimits() {
     burn: { five: { text: "9%/h · lasts to reset" }, week: { text: "≈ 74% at reset" } },
   };
 }
+
+/** Thirty sample days for the cost card and ledger, ending today. */
+export function demoBook() {
+  const cents = [0, 0, 310, 745, 1220, 980, 1510, 0, 120, 860, 1340, 1105, 1790, 640, 0, 0, 930, 1460, 1875, 1240, 1020, 210, 0, 1130, 1690, 2235, 1420, 1985, 560, 842];
+  const projects = [["web-app", 0.41], ["api-server", 0.27], ["mobile", 0.17], ["infra", 0.1], ["docs", 0.05]];
+  const models = [["claude-opus-5-6", 0.72, 1.1e6], ["claude-sonnet-5-6", 0.25, 2.4e6], ["claude-haiku-5-5", 0.03, 2.1e7]];
+  const t = new Date(), days = {};
+  cents.forEach((c, i) => {
+    if (!c) return;
+    const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() - (29 - i));
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const cells = projects.flatMap(([p, a]) => models.map(([m, b, per]) => { const v = (c / 100) * a * b; return [`~/code/${p}`, m, v, 0, Math.round(v * per * 0.02), Math.round(v * per * 0.98), 0, Math.ceil(v * 9)]; }));
+    days[key] = { cells, sessions: ["a", "b", "c", "d", "e", "f"] };
+  });
+  return { days, sessions: {} };
+}

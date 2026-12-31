@@ -6,6 +6,7 @@ Herdr 的指揮中心版面：HUD 框角、Claude 用量環形錶、agent 名冊
 - 介面文字一律英文（要給別人用）；文件和回報用繁體中文。
 - 不能放進 repo 的：個人路徑、專案名稱、帳號、email。sync 之後搜尋一次 `C:/Users`、`D:/` 和中文字。
 - 淺色版 `layouts/glass-cmd-light.json` 由 `node scripts/make-light.js` 從深色版產生：改了深色版版面就跑一次再 sync，不要直接改淺色檔。面板顏色走 `kit.js` 的 `C`／`ink()`／`live()`，新加的顏色兩種都要看過。
+- 費用帳本的 API 價格在 `mods/glass-cmd/prices.json`：有新模型或改價時照 https://platform.claude.com/docs/en/about-claude/pricing.md 更新，連 `as_of` 一起改。已經算進帳本的日子不會重算。`ledger.js` 讀的是完整對話，只能取數字欄位，不能存或顯示任何文字。
 - `RECIPE.md` 要和實際檔案一致：改了外觀或行為就一起改。
 - 寫 Herdr mod 的規則在 Herdr home 的 `AGENTS.md`。這裡踩過的坑寫在 `RECIPE.md` 的「Watch out」。
 - 驗收時另外量 CPU：Herdr 的程序 `herdr-app`，各量 60 秒比較。
