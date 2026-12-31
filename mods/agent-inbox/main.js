@@ -13,7 +13,7 @@
 // Commands (keys.json or the palette): agent-inbox.next, agent-inbox.mark, agent-inbox.read-all.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, props, layout, placement, appHome, readTextFile, run, nextCommand, openOverlay, closeOverlay, shared, setShared, notify, window as appWindow } from "herdr";
+import { theme, props, layout, layouts, placement, appHome, readTextFile, run, nextCommand, openOverlay, closeOverlay, shared, setShared, notify, window as appWindow } from "herdr";
 import { load, track, state, unread, snoozed, read, open, next, markFocused, markRead, markUnread, snooze, dismiss, readAll, setAutoRead } from "./inbox.js";
 
 const visible = () => appWindow()?.visible !== false;
@@ -42,10 +42,18 @@ async function pinToTitleBar() {
   try { shipped = Object.keys(JSON.parse((await readTextFile(`${appHome()}/installed.json`)) ?? "{}")).includes(`layout:${name}`); } catch {}
   const tree = JSON.parse(JSON.stringify(layout() ?? null));
   if (!tree || hosted(tree)) return;
+  const copy = `${name}-inbox`;
+  // Pinned before: that copy is already there (a second clone under the same name would fail).
+  if (shipped && layouts().includes(copy)) {
+    run("layout.switch", { name: copy });
+    notify({ title: "Inbox", body: `Switched to "${copy}", which has INBOX on its title bar.`, timeout: 4000 });
+    return;
+  }
   const host = findNode(tree, "tabs") ?? tree;
   host.floating = [...(host.floating ?? []), { id: "agent-inbox", content: { mod: "agent-inbox", props: { compact: true } }, edge: "top", align: "center" }];
-  if (shipped) run("layout.clone", { name, as: `${name}-inbox` });
+  if (shipped) run("layout.clone", { name, as: copy });
   run("layout.set", { layout: tree });
+  notify({ title: "Inbox", body: shipped ? `INBOX is on the title bar of "${copy}", a copy of this layout (Ctrl+Shift+L switches layouts).` : "INBOX is on the title bar.", timeout: 5000 });
 }
 
 // props.demo: sample items instead of yours, for a screenshot to share. Nothing is tracked or saved.
