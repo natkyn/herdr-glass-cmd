@@ -1,0 +1,175 @@
+# Glass Command
+
+A command-center layout for people who run Claude Code agents in Herdr. It is frosted glass over a faint cyan grid, with HUD corner brackets on every panel. Agents, spaces and git state sit on the left, the terminal in the middle, and Claude plan limits, daily quests, achievements, system load and an event log on the right. A small original companion, NOVA, levels up as you work. It worries when an agent waits on you and dozes when nothing happens.
+
+![Glass Command](preview.png)
+
+## What you see
+
+The window has 10 px padding and 10 px gaps, `window_blur` on, and `mods/glass-cmd/art/grid.png` as the root background. That image is a 40 px cyan grid at about 6% alpha, with a brighter line and a small + mark every fifth line. The terminal is 30% opaque, so the blur shows through. The UI font is Geist Mono and the terminal font is JetBrains Mono, both 600 weight. Panel headings use Orbitron and numbers use Share Tech Mono (both OFL, in `mods/glass-cmd/fonts/`).
+
+The palette is: panel `#06101c73`, hairline `#22d3ee38`, accent cyan `#22d3ee`, text `#f4fbff`, muted `#b7d3e0`, warning `#fbbf24`, alert `#fb7a84`, good `#4ade80`. A gauge or bar is cyan below 75%, amber from 75% and red from 90%.
+
+Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The columns built from Herdr's own mods get theirs from 10 px `edge` blocks at their top and bottom.
+
+1. **Top bar** (46 px, full width, draggable). It holds:
+   - a breathing dot and `HERDR // CMD` in Orbitron;
+   - `SPACE` and the shown space's name;
+   - `AGENTS` with `● n RUN` (cyan), `○ n IDLE` and `▲ n WAIT` (red when above zero);
+   - when an agent waits on you, a red `▲ ALERT  <space> needs you · 3m →` pill whose border flashes;
+   - an HH:MM clock;
+   - the window buttons (minimize, maximize, close) when the OS needs them.
+2. **Left column** (280 px):
+   - Herdr's search bar.
+   - **COMPANION:**
+     - NOVA's hexagonal core (four looks, one per stage), floating up and down, with a flickering thruster and a glowing eye.
+     - The name, `Lv.n · stage s / 4` and an XP bar.
+     - A speech bubble.
+     - `Fed 182k tok · Streak 5d · Evolves Lv.10`.
+   - **SPACES // GIT:** one row per space with its branch, `↑n` commits to push (amber) and `●n` uncommitted files (cyan). A small rotating radar shows one blip per space with changes.
+   - **UNITS:** one card per agent with the space, a status word, what it is doing now, the program, the tab and `T+` time.
+   - A faint cyan scan line sweeps the companion, spaces and units, up and down, every 12 s.
+3. **Center:**
+   - The tab bar.
+   - A 34 px **SESSION** strip for the focused pane's Claude Code session: lines added and removed, `TIME`, `API $` (cost at API prices) and a `CTX` bar.
+   - The active tab's panes, with the Files and Changes side panel.
+4. **Right column** (310 px), top to bottom:
+   - **CLAUDE // QUOTA** (235 px): two 96 px ring gauges, 5H and WEEK, each with a dashed outer ring and `↻ time to reset`. Below them, `5H BURN` (%/h and whether it lasts to the reset) and `WEEK FORECAST` (≈ % at reset).
+   - **DAILY QUESTS** (178 px): four quests with a check box, a progress bar and `+XP`. The heading shows `n/4 · resets 13h 28m`.
+   - **ACHIEVEMENTS** (150 px): 12 badges in two rows of six. A won badge is green with its icon; a locked one shows `?`. Below: `★ New: <name>` for a day, else `Next: <name>. <how>`.
+   - **SYSTEM** (162 px): a CPU line for the last 5 minutes, then 20-segment bars for CPU and MEM (with `used / total GB`).
+   - **EVENT LOG** (the rest): `HH:MM  space / tab  started | waiting on you | finished | stopped | joined | left`. Quests, level-ups and achievements show in green with a ★.
+5. **Boot box** (floating, top center): shown when the layout opens. Seven lines appear 280 ms apart:
+   - `HERDR // CMD  BOOT SEQUENCE`
+   - `CORE`, `QUOTA LINK`, `AGENT BUS`, `GIT SCAN` and `COMPANION`, each with a dashed leader to its value. The values come from the live state, such as `6 UNITS ONLINE`. `NOT CONNECTED` shows in amber.
+   - `ALL SYSTEMS NOMINAL` (green)
+
+   The box hides 0.9 s after the last line. The panels then fade in from left to right, from 2.3 s to 3.2 s after start.
+
+## How it behaves
+
+- **Agent status:**
+  - Working is cyan with a pulsing dot: RUNNING, `Now: <its status message>`.
+  - Blocked is red: WAITING, `Needs you: <message>`. The card border flashes, and the top bar shows the alert.
+  - Done is green: DONE, `Done. Take a look`.
+  - Idle is muted: `Idle 1h 12m`.
+
+  A card whose status just changed lights up (bright frame and `STATE → <word>`) and fades over about 1.5 s.
+- **Clicks:**
+  - A unit card, an event log row or the alert pill → `agent.focus`.
+  - A space row → `space.select`.
+  - `+` → `space.new`.
+  - The quota card's copy button copies the statusLine setting.
+- **Hovers:** tooltips on rings (the exact reset time), spaces (folder, branch, ahead, behind, dirty), units, quests, badges (how to win them) and the cost.
+- **Companion mood**, the first one that applies:
+
+  | Mood | When | Eye |
+  | --- | --- | --- |
+  | WORRIED | an agent has waited over 1 min | amber, with a `!` |
+  | TIRED | 5h quota at 80% or more | half-closed, muted |
+  | HAPPY | a quest, level or badge in the last 10 min | green, with `♪` |
+  | FOCUSED | agents working | cyan |
+  | SLEEPY | before 6 AM, or nothing for 30 min | a slit, with `z` |
+  | CALM | none of the above | cyan |
+
+  Each mood has its own line in the bubble.
+- **XP:**
+  - Each day earns min(300, tokens ÷ 1,000), + (lines changed ÷ 10), + 10 per commit, + 5 per finished turn, + each quest's XP.
+  - Reaching level L takes 80·(L−1)² XP in total.
+  - The stages start at levels 1, 5, 10 and 20.
+- **Quests** (reset at local midnight):
+
+  | Quest | XP |
+  | --- | --- |
+  | Finish 3 agent turns | 50 |
+  | Answer 2 waits within 5 min | 80 |
+  | Push every repo (needs a commit that day, and nothing left to push) | 60 |
+  | Make 5 commits | 40 |
+- **Achievements:**
+
+  | Badge | How to win it |
+  | --- | --- |
+  | First Boot | Open the command center |
+  | 5-Day Streak, 30-Day Streak | A commit or a finished turn every day |
+  | Zero Wait | A finished day with 3+ waits, all answered within 5 min |
+  | Thousand-Line Day | Change 1,000 lines in one day |
+  | Eco Master | A weekly limit window, watched for 3+ days, ended under 50% |
+  | Night Owl | Commit between 2 and 5 AM |
+  | Early Bird | Commit between 5 and 7 AM |
+  | Full Squad | 3 agents working at once |
+  | Century | 100 commits in total |
+  | First Evolution | Reach level 5 |
+  | Quest Master | All quests cleared on 7 days |
+
+  A new badge glows for 10 minutes.
+- **Polling** (paused while the window is hidden):
+
+  | What | How often |
+  | --- | --- |
+  | git status | every 30 s |
+  | commits | every 60 s |
+  | plan limits | every 10 s |
+  | agents' status messages | every 5 s |
+  | system load | every 15 s |
+
+## Built from
+
+- **Layout `layouts/glass-cmd.json`:**
+  - `root` column: `cmd-top` (46) and `body`.
+  - `body` row:
+    - `sidebar` (280): edge, sheet-side `top`, `glass-cmd {role:"left", name:"NOVA"}`, sheet-side `foot`, edge.
+    - `work`: edge, `cmd-tabs {no_buttons:true}` (46), `glass-cmd {role:"session"}` (34), the stock `work-body` (sheet with the active tab's panes and the files/changes panel), edge.
+    - `right` (310): `quota`, `quests`, `badges`, `system`, `log`.
+  - `floating`: `glass-cmd {role:"boot"}` at top center.
+  - Theme `themes/glass-cmd.json`.
+- **Mod `glass-cmd`** (`place: none`). It is one View, and `props.role` picks the part:
+
+  | Role | File | Shows |
+  | --- | --- | --- |
+  | `top` | `main.js` | the top bar |
+  | `quota` | `main.js` | the plan limits |
+  | `edge` | `main.js` | corner brackets |
+  | `left` | `fx.js` | companion, spaces and units, plus the scan line |
+  | `session` | `session.js` | the SESSION strip |
+  | `quests`, `badges`, `companion` | `progress.js` | quests, achievements, the companion |
+  | `system` | `system.js` | system load |
+  | `log` | `log.js` | the event log |
+  | `boot` | `fx.js` | the boot box |
+
+  - The other roles fade in through `fx.js` `Fade` (opacity transition, `cx.timer.after`).
+  - `track.js` is the one progress tracker. It lives in the top bar, watches `agents()` on each render and polls git and the token ledger. It saves `data/glass-cmd/progress.json` and publishes `shared("glass-cmd.progress")` and `shared("glass-cmd.log")` for the other parts.
+  - Drawing: rings and the CPU line use `window.paint_path` with `PathBuilder`. The companion is `art/core-1..4.svg` and `flame.svg` (single color, tinted), with `div` layers for the halo, eye and antenna. The radar is `art/radar.svg`, plus `art/sweep.svg` with `.spin(3000)`.
+  - Animation is native only: `.loop("opacity" | "top")`, `.transition("opacity")` and `.spin`.
+  - `herdr` calls: `agents`, `spaces`, `panes`, `focused`, `props`, `shared`/`setShared`, `run` (`agent.focus`, `space.select`, `space.new`, window commands), `exec`, `hc` (`get <terminal> --json` for status messages and the foreground pid), `readTextFile`, `appHome`, `home` and `window`.
+  - Programs it runs: `git` (`status --porcelain=v2 --branch`, `config user.email`, `log --all --since=<midnight> --author=<email>`) and `node mods/glass-cmd/probe.js` (CPU over 0.5 s, memory, as JSON).
+  - Files outside its folder:
+    - It reads `~/.claude/sessions/<pid>.json` for the session id only (never the other files there).
+    - It reads and writes under `<herdr home>/data/glass-usage/` and `<herdr home>/data/glass-cmd/`.
+- **Mod `cmd-tabs`:** a clone of Herdr's `sheet-tabs` with one change. `props.no_buttons` hides the window buttons, because the top bar draws them.
+- **`mods/glass-usage/tap.js`:** the Claude Code statusline (plain Node, not a Herdr mod). After each reply it:
+  - saves the session's totals to `data/glass-usage/sessions/<id>.json`;
+  - appends rising plan limits to `history.jsonl`;
+  - appends each reply's tokens and lines to `daily/<date>.jsonl`. A session's first report only sets the baseline.
+
+  It prints `model · 5h x% · wk y%`. With `-- <command>` it runs an existing statusline on the same JSON and prints that instead.
+
+## Watch out
+
+- Claude Code must use `tap.js` as its statusline, or there are no limits, session strip, tokens or burn rate. Until it reports, the quota card says `NOT CONNECTED` and offers a copy button. The setting is `"statusLine": {"type": "command", "command": "node \"<herdr home>/mods/glass-usage/tap.js\""}` in `~/.claude/settings.json`. It needs `node` on PATH, as does the system panel.
+- Plan limits only exist for subscription logins. With an API key the rings stay `--`.
+- `.loop` swings there and back, and a negative `from` keeps it from moving at all. The scan line therefore runs 0 → height−30 and back.
+- Save the tracker's state within a second: saving a mod file reloads it, and counts kept only in memory are lost. Never start a tracker from a role that can show twice.
+- Commits count only with a `git config user.email` in that repo, and only in folders of open spaces. Hashes are de-duplicated per day.
+- The Session strip finds the session through the focused terminal's foreground pid. It shows nothing for other agents.
+- `window_blur` turns off `corners`. Keep `sheet-left-margin` and `sheet-right-margin` in the tree, because `cmd-tabs` looks for them.
+
+## Done when
+
+- `herdr-app check mods/glass-cmd` and `herdr-app check mods/cmd-tabs` pass, and `herdr-app status` shows no errors after `layout.switch {"name":"glass-cmd"}`.
+- Opening the layout shows the boot box, with seven lines then hidden, and the panels fade in.
+- With no statusline set, the quota card shows `NOT CONNECTED`. After pasting the copied setting and one Claude Code reply, the rings show the 5H and WEEK percentages that Claude Code's `/usage` shows.
+- The SESSION strip shows the focused Claude Code session's lines, time, cost and CTX, and follows focus within 5 s.
+- An agent waiting on you turns its unit card red, puts `▲ ALERT` in the top bar and makes NOVA WORRIED after a minute. Clicking the alert focuses that agent.
+- When an agent finishes a turn, the event log adds `finished`, and `Finish 3 agent turns` advances. The third turn adds `★ Quest done` and XP.
+- The space rows' `↑`/`●` counts match `git status` in each space's terminal folder.
+- The CPU line gains a point every 15 s.

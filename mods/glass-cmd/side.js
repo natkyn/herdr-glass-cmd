@@ -1,0 +1,218 @@
+// glass-cmd left column: spaces with their git state, and the agents as a unit roster.
+import { div, svg } from "gpui-kit";
+import { h_flex, v_flex } from "gpui-base";
+import { spaces, agents, panes, run, exec, hc, window as appWindow } from "herdr";
+import { C, HEAD, label } from "./kit.js";
+
+const visible = () => appWindow()?.visible !== false;
+const SPACE_DOT = ["#22d3ee", "#fbbf24", "#38bdf8", "#c084fc", "#4ade80", "#f472b6", "#a3e635"];
+
+function ago(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+  return `${m}m`;
+}
+
+/** Narrow (the folded rail): only marks, no words. */
+function sized(view, el) {
+  return el.on_size_change((size, cx) => {
+    const narrow = size.width < 150;
+    if (narrow !== view.narrow) { view.narrow = narrow; cx.notify(); }
+  });
+}
+
+// ------------------------------------------------------------------ spaces + git
+
+/** The folder a space works in: its shown tab's first terminal, else any of its terminals.
+ *  (`space.folder` is only where new terminals start, which can differ.) */
+export function workFolder(s) {
+  const all = panes().filter((p) => p.terminal && p.cwd);
+  const shown = s.tabs.find((t) => t.active);
+  const inTab = (t) => all.find((p) => p.tab === t.id);
+  return (shown && inTab(shown))?.cwd ?? s.tabs.map(inTab).find(Boolean)?.cwd ?? s.folder ?? null;
+}
+
+/** `git status --porcelain=v2 --branch` → { branch, ahead, behind, dirty }. */
+function parseGit(out) {
+  const g = { branch: null, ahead: 0, behind: 0, dirty: 0 };
+  for (const line of out.split("\n")) {
+    if (line.startsWith("# branch.head ")) g.branch = line.slice(14).trim();
+    else if (line.startsWith("# branch.ab ")) {
+      const m = /\+(\d+) -(\d+)/.exec(line);
+      if (m) { g.ahead = Number(m[1]); g.behind = Number(m[2]); }
+    } else if (line.trim() && !line.startsWith("#")) g.dirty++;
+  }
+  return g;
+}
+
+export class Spaces {
+  init(_p, cx) {
+    this.git = new Map();
+    this.busy = false;
+    cx.timer.every(30000, (cx) => { if (visible()) this.poll(cx); });
+    this.poll(cx);
+  }
+
+  poll(cx) {
+    if (this.busy) return;
+    this.busy = true;
+    cx.spawn(async (cx) => {
+      const byFolder = new Map();
+      for (const s of spaces()) {
+        const folder = s.machine ? null : workFolder(s);
+        if (!folder) { this.git.set(s.id, null); continue; }
+        if (!byFolder.has(folder)) {
+          try {
+            const r = await exec("git", ["-C", folder, "status", "--porcelain=v2", "--branch"], { timeout: 5000 });
+            byFolder.set(folder, r.code === 0 ? { ...parseGit(r.stdout), folder } : null);
+          } catch {
+            byFolder.set(folder, null);
+          }
+        }
+        this.git.set(s.id, byFolder.get(folder));
+      }
+      this.busy = false;
+      cx.notify();
+    });
+  }
+
+  row(s, i) {
+    const g = this.git.get(s.id);
+    const dot = SPACE_DOT[i % SPACE_DOT.length];
+    const branch = g?.branch ?? s.branch ?? "";
+    const tip = g ? `${g.folder}\nBranch ${branch}${g.ahead ? `, ${g.ahead} commit(s) not pushed` : ""}${g.behind ? `, ${g.behind} behind` : ""}${g.dirty ? `, ${g.dirty} file(s) not committed` : ", nothing to commit"}` : s.folder || s.name;
+    const el = h_flex().id(`cmd-space-${s.id}`).items_center().gap(10).px(8).py(6).rounded(4).cursor_pointer()
+      .when(s.active, (e) => e.bg("#22d3ee1f"))
+      .hover((st) => st.bg("#22d3ee14"))
+      .tooltip(tip)
+      .on_click(() => run("space.select", { id: s.id }))
+      .child(div().w(7).h(7).rounded(2).flex_none().bg(s.status === "blocked" ? C.hot : dot));
+    if (this.narrow) return el.justify_center().px(0);
+    return el
+      .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(s.active ? C.text : C.muted).child(s.name))
+      .child(div().flex_none().text_size(11).text_color(C.muted).child(branch))
+      .child(div().w(26).flex_none().text_right().text_size(11).text_color(C.warn).child(g?.ahead ? `↑${g.ahead}` : ""))
+      .child(div().w(26).flex_none().text_right().text_size(11).text_color(C.cyan).child(g?.dirty ? `●${g.dirty}` : ""));
+  }
+
+  /** A small radar: the sweep turns; each repo with uncommitted changes is a blip. */
+  radar() {
+    const dirty = [...this.git.values()].filter((g) => g?.dirty).length;
+    const spots = [[22, 9], [8, 21], [24, 24]].slice(0, Math.min(3, dirty));
+    return div().id("cmd-radar").relative().w(30).h(30).flex_none()
+      .tooltip(dirty ? `${dirty} space(s) with uncommitted changes` : "Every space is committed")
+      .child(svg("mods/glass-cmd/art/radar.svg").absolute().left(0).top(0).w(30).h(30).text_color(C.cyan))
+      .child(svg("mods/glass-cmd/art/sweep.svg").absolute().left(0).top(0).w(30).h(30).text_color(C.cyan).spin(3000))
+      .children(spots.map(([x, y], i) => div().absolute().left(x - 2).top(y - 2).w(4).h(4).rounded_full().bg(i ? C.cyan : C.warn)
+        .loop("opacity", { from: 0.15, to: 1, period: 1500 + i * 400 })));
+  }
+
+  render() {
+    const list = spaces();
+    const head = h_flex().items_center().gap(10).px(8).pb(4)
+      .child(label("SPACES // GIT")).child(div().flex_1())
+      .child(this.radar())
+      .child(div().id("cmd-space-new").text_size(15).text_color(C.muted).cursor_pointer().hover((s) => s.text_color(C.cyan))
+        .tooltip("New space").on_click(() => run("space.new")).child("+"));
+    return sized(this, v_flex().size_full().px(8).pt(8).gap(2).overflow_y_scrollbar()
+      .when(!this.narrow, (e) => e.child(head))
+      .children(list.map((s, i) => this.row(s, i))));
+  }
+}
+
+// ------------------------------------------------------------------ unit roster
+
+const STATE = {
+  working: { word: "RUNNING", color: C.cyan, pulse: true },
+  blocked: { word: "WAITING", color: C.hot, pulse: true },
+  done: { word: "DONE", color: C.ok, pulse: false },
+  idle: { word: "IDLE", color: C.muted, pulse: false },
+};
+
+export class Units {
+  init(_p, cx) {
+    this.msg = new Map();
+    this.busy = false;
+    this.seen = new Map();   // address → last status
+    this.flashAt = new Map(); // address → when its status changed
+    // While a flash is fading, look again often enough to fade it out.
+    cx.timer.every(400, (cx) => {
+      const now = Date.now();
+      if ([...this.flashAt.values()].some((t) => now - t < 2600)) cx.notify();
+    });
+    cx.timer.every(5000, (cx) => { if (visible()) this.poll(cx); });
+    cx.timer.every(30000, (cx) => { if (visible()) cx.notify(); });
+    this.poll(cx);
+  }
+
+  /** What each working or waiting agent says it is doing (`hc get`'s status message). */
+  poll(cx) {
+    if (this.busy) return;
+    this.busy = true;
+    cx.spawn(async (cx) => {
+      const live = agents().filter((a) => (a.status === "working" || a.status === "blocked") && !a.address.includes("/"));
+      for (const a of live) {
+        try {
+          const r = await hc(["get", a.address, "--json"]);
+          this.msg.set(a.address, JSON.parse(r.stdout)?.status?.msg ?? null);
+        } catch {}
+      }
+      this.busy = false;
+      cx.notify();
+    });
+  }
+
+  unit(a) {
+    const st = STATE[a.status] ?? STATE.idle;
+    const blocked = a.status === "blocked";
+    const msg = a.status === "working" || blocked ? this.msg.get(a.address) : null;
+    const since = a.since ? ago(Date.now() - a.since) : "";
+    const note = blocked ? `Needs you${msg ? `: ${msg}` : ""}` : msg ? `Now: ${msg}` : a.status === "done" ? "Done. Take a look" : `Idle ${since}`;
+    const el = div().id(`cmd-unit-${a.address}`).relative().flex_none().rounded(4).cursor_pointer()
+      .border_1().border_color(blocked ? C.hot : a.status === "working" ? "#22d3ee73" : C.line)
+      .bg(blocked ? "#fb7a8414" : "#22d3ee08")
+      .hover((s) => s.bg("#22d3ee14"))
+      .tooltip(`${a.space_name} / ${a.tab_name}\n${a.program?.name ?? a.app ?? "agent"} · ${st.word}${since ? ` · ${since}` : ""}`)
+      .on_click(() => run("agent.focus", { terminal: a.address }));
+    const dot = div().w(8).h(8).rounded_full().flex_none().bg(st.color)
+      .when(st.pulse, (d) => d.loop("opacity", { from: 0.3, to: 1, period: blocked ? 800 : 1400 }));
+    if (this.narrow) return el.h(30).flex().items_center().justify_center().child(dot);
+    return el.child(v_flex().px(10).py(8).gap(5)
+      .child(h_flex().items_center().gap(8)
+        .child(dot)
+        .child(div().flex_1().min_w(0).truncate().text_size(13).child(a.space_name))
+        .child(div().flex_none().text_size(10.5).text_color(st.color).child(st.word)))
+      .child(div().text_size(11.5).line_height("16px").max_h(32).overflow_hidden().text_color(blocked ? "#ffb3b9" : C.muted).child(note))
+      .child(h_flex().text_size(10.5).text_color(C.muted)
+        .child(div().flex_1().min_w(0).truncate().child(`${a.program?.name ?? a.app ?? "agent"} · ${a.tab_name}`))
+        .child(div().flex_none().child(since ? `T+${since}` : ""))))
+      // A status change: the frame lights up, then fades.
+      .when(this.flashAt.has(a.address) && Date.now() - this.flashAt.get(a.address) < 2600, (e) => {
+        const lit = Date.now() - this.flashAt.get(a.address) < 900;
+        return e.child(div().id(`cmd-flash-${a.address}`).absolute().top(0).left(0).size_full().rounded(4).border_2().border_color("#a5f3fc")
+          .bg("#22d3ee1f").opacity(lit ? 1 : 0).transition("opacity", { duration: 1400, easing: "ease-out" })
+          .child(div().absolute().right(8).bottom(5).text_size(9.5).text_color("#a5f3fc").child(`STATE → ${st.word}`)));
+      })
+      // A waiting unit's border flashes.
+      .when(blocked, (e) => e.child(div().absolute().top(0).left(0).size_full().rounded(4).border_1().border_color(C.hot)
+        .loop("opacity", { from: 0.1, to: 1, period: 800 })));
+  }
+
+  render() {
+    const list = agents();
+    const now = Date.now();
+    for (const a of list) {
+      const before = this.seen.get(a.address);
+      if (before && before !== a.status && !(before === "done" && a.status === "idle")) this.flashAt.set(a.address, now);
+      this.seen.set(a.address, a.status);
+    }
+    const head = h_flex().items_center().px(8).pb(4)
+      .child(label("UNITS")).child(div().flex_1())
+      .child(div().text_size(10.5).text_color(C.muted).child(`${String(list.length).padStart(2, "0")} ONLINE`));
+    return sized(this, v_flex().size_full().px(8).pt(10).gap(8).overflow_y_scrollbar()
+      .when(!this.narrow, (e) => e.child(head))
+      .when(!list.length && !this.narrow, (e) => e.child(div().px(8).text_size(12).text_color(C.muted).child("No agents.")))
+      .children(list.map((a) => this.unit(a))));
+  }
+}

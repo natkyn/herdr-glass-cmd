@@ -1,0 +1,481 @@
+{
+  "id": "root",
+  "type": "column",
+  "title": "Glass Command",
+  "options": {
+    "sidebar_button": {
+      "kind": "choice",
+      "label": "Sidebar button",
+      "description": "What clicking the sidebar button does.",
+      "default": "rail",
+      "choices": [
+        {
+          "value": "rail",
+          "label": "Fold to rail"
+        },
+        {
+          "value": "hide",
+          "label": "Hide"
+        }
+      ]
+    },
+    "space_marks": {
+      "kind": "choice",
+      "label": "Space marks",
+      "description": "How spaces are marked in the sidebar.",
+      "default": "color",
+      "choices": [
+        {
+          "value": "color",
+          "label": "Color"
+        },
+        {
+          "value": "letter",
+          "label": "Letter"
+        }
+      ]
+    },
+    "helpers": {
+      "kind": "choice",
+      "label": "Helpers",
+      "description": "How an agent's helpers start in the agents list. Your own folds are kept.",
+      "default": "show",
+      "choices": [
+        {
+          "value": "show",
+          "label": "Show"
+        },
+        {
+          "value": "folded",
+          "label": "Folded"
+        }
+      ]
+    }
+  },
+  "preview": "layouts/glass-cmd.svg",
+  "titlebar": "none",
+  "traffic_lights": [
+    12,
+    16
+  ],
+  "window_blur": true,
+  "theme": "glass-cmd",
+  "colors": {
+    "background": "#08121e33",
+    "border": "#22d3ee40",
+    "canvas": "#00000000",
+    "chrome": "#050c1640",
+    "dim": "#93b2c2",
+    "foreground": "#f4fbff",
+    "hover": "#22d3ee1f",
+    "input": "#22d3ee55",
+    "muted": "#b7d3e0",
+    "popover": "#0a1622f0",
+    "raised": "#12263a99",
+    "selected": "#22d3ee2e",
+    "surface": "#0d1b2a40"
+  },
+  "font": "JetBrains Mono",
+  "ui_font": "Geist Mono",
+  "font_weight": 600,
+  "terminal_opacity": 0.30000001192092896,
+  "terminal_padding": [
+    6,
+    18
+  ],
+  "background": {
+    "image": "mods/glass-cmd/art/grid.png",
+    "fit": "cover"
+  },
+  "padding": 10,
+  "gap": 10,
+  "resizable": false,
+  "children": [
+    {
+      "id": "cmd-top",
+      "type": "block",
+      "size": {
+        "px": 46
+      },
+      "window_drag": true,
+      "content": {
+        "mod": "glass-cmd",
+        "props": {
+          "role": "top"
+        }
+      }
+    },
+    {
+      "id": "body",
+      "type": "row",
+      "gap": 10,
+      "children": [
+        {
+          "id": "sidebar",
+          "type": "column",
+          "children": [
+            {
+              "id": "side-edge-top",
+              "type": "block",
+              "size": {
+                "px": 10
+              },
+              "content": {
+                "mod": "glass-cmd",
+                "props": {
+                  "role": "edge",
+                  "side": "top"
+                }
+              }
+            },
+            {
+              "id": "sidebar-top",
+              "type": "block",
+              "content": {
+                "mod": "sheet-side",
+                "props": {
+                  "part": "top"
+                }
+              },
+              "size": {
+                "px": 46
+              },
+              "window_drag": true
+            },
+            {
+              "id": "sidebar-lists",
+              "type": "block",
+              "content": {
+                "mod": "glass-cmd",
+                "props": {
+                  "role": "left",
+                  "name": "NOVA"
+                }
+              }
+            },
+            {
+              "id": "sidebar-footer",
+              "type": "block",
+              "content": {
+                "mod": "sheet-side",
+                "props": {
+                  "part": "foot"
+                }
+              },
+              "size": {
+                "px": 32
+              }
+            },
+            {
+              "id": "side-edge-bottom",
+              "type": "block",
+              "size": {
+                "px": 10
+              },
+              "content": {
+                "mod": "glass-cmd",
+                "props": {
+                  "role": "edge",
+                  "side": "bottom"
+                }
+              }
+            }
+          ],
+          "size": {
+            "px": 280
+          },
+          "min": 44,
+          "max": 480,
+          "resizable": false,
+          "background": "chrome",
+          "radius": 6,
+          "border": {
+            "width": 1,
+            "color": "border"
+          }
+        },
+        {
+          "id": "work",
+          "type": "column",
+          "children": [
+            {
+              "id": "work-edge-top",
+              "type": "block",
+              "size": {
+                "px": 10
+              },
+              "content": {
+                "mod": "glass-cmd",
+                "props": {
+                  "role": "edge",
+                  "side": "top"
+                }
+              }
+            },
+            {
+              "id": "tabs",
+              "type": "block",
+              "content": {
+                "mod": "cmd-tabs",
+                "props": {
+                  "no_buttons": true
+                }
+              },
+              "size": {
+                "px": 46
+              },
+              "window_drag": true
+            },
+            {
+              "id": "session",
+              "type": "block",
+              "size": {
+                "px": 34
+              },
+              "content": {
+                "mod": "glass-cmd",
+                "props": {
+                  "role": "session"
+                }
+              }
+            },
+            {
+              "id": "work-body",
+              "type": "row",
+              "children": [
+                {
+                  "id": "sheet-left-margin",
+                  "type": "row",
+                  "children": [],
+                  "size": {
+                    "px": 8
+                  },
+                  "hidden": true
+                },
+                {
+                  "id": "sheet",
+                  "type": "row",
+                  "children": [
+                    {
+                      "id": "main",
+                      "type": "block",
+                      "content": {
+                        "tab": "active",
+                        "pane": {
+                          "header": {
+                            "content": {
+                              "mod": "sheet-pane"
+                            },
+                            "height": 32,
+                            "program_background": true
+                          },
+                          "background": "background",
+                          "border": {
+                            "width": 1,
+                            "color": "#00000000"
+                          },
+                          "focus": {
+                            "width": 1,
+                            "color": "accent"
+                          },
+                          "focus_lone": false,
+                          "veil": 0.15000000596046448,
+                          "gap": 1,
+                          "lone": true
+                        }
+                      },
+                      "background": "border"
+                    },
+                    {
+                      "id": "panel",
+                      "type": "column",
+                      "children": [
+                        {
+                          "id": "panel-body",
+                          "type": "stack",
+                          "children": [
+                            {
+                              "id": "files",
+                              "type": "block",
+                              "content": {
+                                "mod": "files",
+                                "props": {
+                                  "bare": true
+                                }
+                              }
+                            },
+                            {
+                              "id": "changes",
+                              "type": "block",
+                              "content": {
+                                "mod": "changes",
+                                "props": {
+                                  "bare": true
+                                }
+                              }
+                            }
+                          ],
+                          "active": "files"
+                        }
+                      ],
+                      "size": {
+                        "px": 368
+                      },
+                      "min": 280,
+                      "max": 900,
+                      "hidden": true,
+                      "padding": [
+                        1,
+                        0
+                      ]
+                    }
+                  ],
+                  "background": "background",
+                  "border": {
+                    "width": 1,
+                    "color": "border"
+                  },
+                  "radius": 10,
+                  "divider": {
+                    "width": 1,
+                    "color": "border"
+                  }
+                },
+                {
+                  "id": "sheet-right-margin",
+                  "type": "row",
+                  "children": [],
+                  "size": {
+                    "px": 8
+                  },
+                  "hidden": true
+                }
+              ],
+              "padding": [
+                0,
+                8
+              ],
+              "resizable": false
+            },
+            {
+              "id": "work-bottom",
+              "type": "row",
+              "children": [],
+              "size": {
+                "px": 8
+              }
+            },
+            {
+              "id": "work-edge-bottom",
+              "type": "block",
+              "size": {
+                "px": 10
+              },
+              "content": {
+                "mod": "glass-cmd",
+                "props": {
+                  "role": "edge",
+                  "side": "bottom"
+                }
+              }
+            }
+          ],
+          "resizable": false,
+          "background": "chrome",
+          "radius": 6,
+          "border": {
+            "width": 1,
+            "color": "border"
+          }
+        },
+        {
+          "id": "right",
+          "type": "column",
+          "size": {
+            "px": 310
+          },
+          "resizable": false,
+          "gap": 10,
+          "children": [
+            {
+              "id": "quota",
+              "type": "block",
+              "size": {
+                "px": 235
+              },
+              "content": {
+                "mod": "glass-cmd",
+                "props": {
+                  "role": "quota"
+                }
+              }
+            },
+            {
+              "id": "quests",
+              "type": "block",
+              "size": {
+                "px": 178
+              },
+              "content": {
+                "mod": "glass-cmd",
+                "props": {
+                  "role": "quests"
+                }
+              }
+            },
+            {
+              "id": "badges",
+              "type": "block",
+              "size": {
+                "px": 150
+              },
+              "content": {
+                "mod": "glass-cmd",
+                "props": {
+                  "role": "badges"
+                }
+              }
+            },
+            {
+              "id": "system",
+              "type": "block",
+              "size": {
+                "px": 162
+              },
+              "content": {
+                "mod": "glass-cmd",
+                "props": {
+                  "role": "system"
+                }
+              }
+            },
+            {
+              "id": "log",
+              "type": "block",
+              "min": 120,
+              "content": {
+                "mod": "glass-cmd",
+                "props": {
+                  "role": "log"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "floating": [
+    {
+      "id": "boot",
+      "content": {
+        "mod": "glass-cmd",
+        "props": {
+          "role": "boot"
+        }
+      },
+      "edge": "top",
+      "align": "center"
+    }
+  ]
+}
