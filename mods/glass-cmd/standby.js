@@ -4,7 +4,7 @@
 //   otherwise    STANDBY, in the sheet's place while every tab is put away (open.js): the tabs as
 //                chips over a radar, plan limits on the left, the event stream on the right.
 import { div, svg } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { spaces as liveSpaces, panes, run, shared, layout, openOverlay, window as appWindow } from "herdr";
 import { C, HEAD, MONO, label, corners, readLimits, WINDOWS, tone, ink, live, topic } from "./kit.js";
 import { agents, isDemo, demoLimits, demoLog } from "./demo.js";
@@ -34,6 +34,7 @@ export class Standby {
     this.strip = p?.strip === true;
     this.w = 0; this.h = 0;
     this.limits = null;
+    this.scroll = ScrollHandle.new();
     const load = (cx) => cx.spawn(async (cx) => { try { this.limits = await readLimits(); } catch {} cx.notify(); });
     load(cx);
     cx.timer.every(30000, (cx) => { if (visible()) load(cx); });
@@ -59,12 +60,15 @@ export class Standby {
     const blocked = st === "blocked";
     const since = st === "working" ? t.working_since : t.changed_at;
     const note = blocked ? "Needs you" : st === "working" ? "Working" : st === "done" ? "Done" : "Idle";
+    // On the strip only the shown tab and the ones waiting on you say more than their name.
+    const brief = this.strip && !isOpen && !blocked;
+    const status = `${note}${since ? ` · ${age(since)}` : ""}`;
     const slim = !this.strip && this.w > 0 && this.w < 420;
-    return h_flex().id(`standby-chip-${t.id}`).relative().h(this.strip ? 40 : slim ? 32 : 44).px(slim ? 10 : 14).gap(slim ? 8 : 10).min_w(0).items_center().cursor_pointer()
+    return h_flex().id(`standby-chip-${t.id}`).relative().h(this.strip ? 40 : slim ? 32 : 44).px(slim || this.strip ? 10 : 14).gap(slim || this.strip ? 8 : 10).min_w(0).items_center().cursor_pointer()
       .when(!slim, (e) => e.flex_none()).when(slim, (e) => e.w_full())
       .bg(isOpen ? ink("#0e2838eb") : ink("#06101cd1")).border_1().border_color(blocked ? C.hot : isOpen ? C.cyan : ink("#22d3ee4d")).rounded(4)
       .hover((s) => s.bg(ink("#0e2838eb")).border_color(C.cyan))
-      .tooltip(isOpen ? "Collapse all tabs" : `Show ${t.label}`)
+      .tooltip(`${t.label}\n${t.program} · ${status}${isOpen ? "\nClick: collapse all tabs" : ""}`)
       .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); if (this.strip && e.click_count === 2) run("tab.rename", { id: t.id }); })
       .on_mouse_down("right", (_e, cx) => {
         cx.stop_propagation();
@@ -74,11 +78,11 @@ export class Standby {
       .on_click(() => (isOpen ? collapseAll() : run("tab.select", { id: t.id })))
       .child(div().w(8).h(8).rounded_full().flex_none().bg(COLOR[st])
         .when(st === "working" || blocked, (d) => d.loop("opacity", { from: 0.3, to: 1, period: blocked ? 800 : 1400 })))
-      .child(v_flex().min_w(0).flex_1().max_w(190)
+      .child(v_flex().min_w(0).flex_1().max_w(brief ? 120 : 190)
         .child(div().truncate().text_size(13).line_height("17px").text_color(C.text).child(t.label))
-        .when(!slim, (e) => e.child(div().truncate().text_size(12).line_height("16px").text_color(blocked ? ink("#ffb3b9") : C.muted)
-          .child(`${t.program} · ${note}${since ? ` · ${age(since)}` : ""}`))))
-      .child(div().flex_none().px(5).py(1).border_1().border_color(ink("#22d3ee59")).text_size(10).text_color(C.cyan).child(isOpen ? "▴" : this.strip ? "›" : "▾"))
+        .when(!slim && !brief, (e) => e.child(div().truncate().text_size(12).line_height("16px").text_color(blocked ? ink("#ffb3b9") : C.muted)
+          .child(this.strip ? status : `${t.program} · ${status}`))))
+      .when(!this.strip || isOpen, (e) => e.child(div().flex_none().px(5).py(1).border_1().border_color(ink("#22d3ee59")).text_size(10).text_color(C.cyan).child(isOpen ? "▴" : "▾")))
       .when(blocked, (e) => e.child(div().absolute().top(0).left(0).size_full().rounded(4).border_1().border_color(C.hot)
         .loop("opacity", { from: 0.1, to: 1, period: 800 })));
   }
@@ -190,7 +194,10 @@ export class Standby {
     const enabled = shared("workspace.panels") ?? ["files", "changes"];
     const find = (n, k) => (!n ? null : n.id === k ? n : (n.children ?? []).map((c) => find(c, k)).find(Boolean) ?? null);
     const sidebarHidden = find(layout(), "sidebar")?.hidden;
-    const wide = this.w === 0 || this.w > 260 + tabs.length * 220 + 260;
+    const wide = this.w === 0 || this.w > 260 + tabs.length * 160 + 260;
+    // Keep the shown tab in sight: when it changes, and when tabs or the room for them do.
+    const at = tabs.findIndex((t) => t.active), key = `${tabs[at]?.id} ${tabs.length} ${Math.round(this.w)}`;
+    if (at >= 0 && key !== this.shownKey) { this.shownKey = key; this.scroll.scroll_to_item(at); }
     return h_flex().id("cmd-standby-strip").relative().size_full()
       .on_size_change((s, cx) => { if (Math.abs(s.width - this.w) > 1) { this.w = s.width; cx.notify(); } }).items_center().gap(10).px(14).font_family(MONO).text_color(C.text)
       .bg(ink("#06101c99")).rounded(6).border_1().border_color(ink("#22d3ee2e"))
@@ -200,7 +207,7 @@ export class Standby {
         .child(svg(`${ART}/sweep.svg`).absolute().left(0).top(0).size(40).text_color(C.cyan).spin(4000)))
       .child(v_flex().flex_none().mr(6).child(label("TABS"))
         .child(div().text_size(12).text_color(C.muted).child(`${tabs.length} open · ${tabs.filter((t) => t.status === "working").length} running`)))
-      .child(h_flex().id("cmd-strip-chips").flex_1().min_w(0).gap(10).overflow_x_scroll().children(tabs.map((t) => this.chip(t))))
+      .child(h_flex().id("cmd-strip-chips").flex_1().min_w(0).gap(8).overflow_x_scroll().track_scroll(this.scroll).children(tabs.map((t) => this.chip(t))))
       .child(h_flex().flex_none().gap(6).items_center()
         .when(Boolean(sidebarHidden), (e) => e.child(this.tool("strip-sidebar", "mods/workspace-chrome/sidebar.svg", null, "Show sidebar",
           () => run("layout.show", { id: "sidebar" }))))

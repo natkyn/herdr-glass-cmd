@@ -97,7 +97,7 @@ export class Left {
       .child(v_flex().size_full().gap(10)
         .child(div().h(this.w && this.w < 150 ? 64 : 92).flex_none().child(this.companion.render(cx, this.w ?? 0)))
         // Spaces as tall as their rows (up to 6), units take the rest.
-        .child(div().h(Math.min(6, Math.max(1, spaces().length)) * 36 + 58).flex_none().child(card(this.spaces.render(cx))))
+        .child(div().h(Math.min(6, Math.max(1, spaces().length)) * 36 + 46).flex_none().child(card(this.spaces.render(cx))))
         .child(div().flex_1().min_h(0).child(card(this.units.render(cx)))));
   }
 }

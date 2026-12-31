@@ -44,7 +44,6 @@ function demoAgents() {
 export const agents = () => (isDemo() ? demoAgents() : liveAgents());
 export const spaces = () => (isDemo() ? SPACES : liveSpaces());
 export const demoGit = (id) => GIT[id] ?? null;
-export const demoGitAll = () => Object.values(GIT);
 export const demoMsg = (address) => MSG[address] ?? null;
 
 export function demoLog() {

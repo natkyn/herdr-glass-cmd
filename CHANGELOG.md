@@ -2,6 +2,12 @@
 
 Newest first. How to update: [README](README.md#update).
 
+## 2026-12-31 (6)
+
+- Tab chips are narrower, so more fit: only the shown tab and the ones waiting on you have a second line. The program moved to the tooltip.
+- The tab strip scrolls to the shown tab by itself.
+- Removed the small radar in SPACES // GIT; the one by the tabs stays.
+
 ## 2026-12-31 (5)
 
 - New pomodoro card. While a focus runs, finished agents are only counted; the ones waiting on you still alert. The break lists both. Command: `glass-cmd.pomodoro`. The gear on the card sets the lengths and whether the next part starts by itself.

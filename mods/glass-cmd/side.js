@@ -1,8 +1,8 @@
 // glass-cmd left column: spaces with their git state, and the agents as a unit roster.
-import { div, svg } from "gpui-kit";
+import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { panes, run, exec, hc, window as appWindow } from "herdr";
-import { spaces, agents, isDemo, demoGit, demoGitAll, demoMsg } from "./demo.js";
+import { spaces, agents, isDemo, demoGit, demoMsg } from "./demo.js";
 import { C, HEAD, label, ink, live, topic } from "./kit.js";
 
 const visible = () => appWindow()?.visible !== false;
@@ -98,23 +98,10 @@ export class Spaces {
       .when(Boolean(g?.dirty), (e) => e.child(div().flex_none().text_size(12).text_color(C.cyan).child(`●${g.dirty}`)));
   }
 
-  /** A small radar: the sweep turns; each repo with uncommitted changes is a blip. */
-  radar() {
-    const dirty = (isDemo() ? demoGitAll() : [...this.git.values()]).filter((g) => g?.dirty).length;
-    const spots = [[22, 9], [8, 21], [24, 24]].slice(0, Math.min(3, dirty));
-    return div().id("cmd-radar").relative().w(30).h(30).flex_none()
-      .tooltip(dirty ? `${dirty} space(s) with uncommitted changes` : "Every space is committed")
-      .child(svg("mods/glass-cmd/art/radar.svg").absolute().left(0).top(0).w(30).h(30).text_color(C.cyan))
-      .child(svg("mods/glass-cmd/art/sweep.svg").absolute().left(0).top(0).w(30).h(30).text_color(C.cyan).spin(3000))
-      .children(spots.map(([x, y], i) => div().absolute().left(x - 2).top(y - 2).w(4).h(4).rounded_full().bg(i ? C.cyan : C.warn)
-        .loop("opacity", { from: 0.15, to: 1, period: 1500 + i * 400 })));
-  }
-
   render() {
     const list = spaces();
     const head = h_flex().items_center().gap(10).px(8).pb(4)
       .child(label("SPACES // GIT")).child(div().flex_1())
-      .child(this.radar())
       .child(div().id("cmd-space-new").text_size(15).text_color(C.muted).cursor_pointer().hover((s) => s.text_color(C.cyan))
         .tooltip("New space").on_click(() => run("space.new")).child("+"));
     // The heading stays put; only the rows scroll.
