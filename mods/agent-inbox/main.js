@@ -104,7 +104,7 @@ export default class Inbox extends View {
   openList() {
     const b = this.box;
     const at = b ? { x: Math.max(8, Math.round(b.x + b.w / 2 - LIST_W / 2)), y: Math.round(b.y + b.h + 10) } : "pointer";
-    openOverlay({ mod: "agent-inbox", kind: "popup", width: LIST_W, height: LIST_H, at });
+    openOverlay({ mod: "agent-inbox", props: props()?.demo ? { demo: true } : {}, kind: "popup", width: LIST_W, height: LIST_H, at });
   }
 
   button(id, text, tip, act, t, strong = false) {
