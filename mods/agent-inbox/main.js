@@ -20,11 +20,26 @@ const ago = (ms) => {
 const left = (ms) => { const m = Math.max(1, Math.ceil((ms - Date.now()) / 60000)); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
 const WORD = { blocked: "Waiting on you", done: "Finished", manual: "Marked to look at" };
 const CMD_KEY = "agent-inbox.cmd";
+// props.demo: sample items instead of yours, for a screenshot to share. Nothing is tracked or saved.
+const DEMO = () => {
+  const m = 60e3, now = Date.now();
+  const item = (address, kind, name, where, ago, extra = {}) => ({ address, kind, name, where, at: now - ago * m, unread: true, snooze: 0, ...extra });
+  const items = [
+    item("d1", "blocked", "Run the database migration?", "api-server / auth", 2),
+    item("d2", "done", "Refactor checkout form", "web-app / 1", 6),
+    item("d3", "done", "Add offline cache", "mobile / sync", 18),
+    item("d4", "manual", "Review the release notes", "docs / 1", 41, { manual: true }),
+    item("d5", "done", "Write staging bucket config", "infra / 1", 55, { snooze: now + 25 * m }),
+    item("d6", "done", "Fix flaky login test", "web-app / tests", 95, { unread: false }),
+  ];
+  return { items: Object.fromEntries(items.map((i) => [i.address, i])), autoRead: false };
+};
 
 export default class Inbox extends View {
   init(p, cx) {
-    this.compact = p?.compact === true;
-    this.overlay = p?.overlay ?? null;
+    const p0 = p ?? props() ?? {};
+    this.compact = p0.compact === true;
+    this.overlay = p0.overlay ?? null;
     this.tab = "unread";
     load(cx);
     // Snoozes run out and "12m" ages move on: once a minute is enough.
@@ -93,8 +108,8 @@ export default class Inbox extends View {
       .child(n ? `${text} ${n}` : text);
   }
 
-  renderCompact(t) {
-    const list = unread();
+  renderCompact(t, s) {
+    const list = unread(s);
     const n = list.length;
     const waiting = list.some((i) => i.kind === "blocked");
     const color = waiting ? t.blocked : n ? t.accent : t.muted;
@@ -111,10 +126,12 @@ export default class Inbox extends View {
   }
 
   render(cx) {
-    track(cx);
+    const p = props() ?? {};
+    if (!p.demo) track(cx);
     const t = theme();
-    if (this.compact) return this.renderCompact(t);
-    const s = state();
+    this.compact = p.compact === true;
+    const s = p.demo ? DEMO() : state();
+    if (this.compact) return this.renderCompact(t, s);
     const lists = { unread: unread(s), snoozed: snoozed(s), read: read(s) };
     const list = lists[this.tab];
     const empty = { unread: "Nothing needs you.", snoozed: "Nothing snoozed.", read: "Nothing read yet." }[this.tab];

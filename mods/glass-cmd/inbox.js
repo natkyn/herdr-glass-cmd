@@ -53,10 +53,12 @@ function commit(cx, s, write = true) {
 
 // Drop what an agent puts before its title: a status glyph or spinner and the separator after it.
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").trim();
+// The title, unless it only names a folder or a program (a shell sets a path as its title).
+const title = (a) => { const s = clean(a.title); const raw = (a.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""); return s && !/^[~/]|^[A-Za-z]:[\\/]/.test(raw) && s !== a.program?.name && s !== a.address ? s : ""; };
 const about = (a) => ({
   address: a.address, pane: a.pane, space: a.space, tab: a.tab,
   where: [a.space_name, a.tab_name].filter(Boolean).join(" / "),
-  name: a.pane_name || clean(a.title) || a.program?.name || a.app || "agent",
+  name: a.pane_name || title(a) || a.program?.name || a.app || "agent",
   app: a.program?.name ?? a.app ?? "",
 });
 
@@ -92,8 +94,9 @@ export function track(cx) {
     // A renamed space or tab follows; the name stays as it was when the item came in
     // (an agent's title changes all the time: following it would redraw every few seconds).
     const where = about(a).where;
-    if (item && s.items[a.address] && s.items[a.address].where !== where) {
-      s.items[a.address] = { ...s.items[a.address], where };
+    const pathName = /^[~/]|^[A-Za-z]:[\\/]/.test(s.items[a.address]?.name ?? "");
+    if (item && s.items[a.address] && (s.items[a.address].where !== where || pathName)) {
+      s.items[a.address] = { ...s.items[a.address], where, ...(pathName ? { name: about(a).name } : {}) };
       changed = true;
     }
   }
