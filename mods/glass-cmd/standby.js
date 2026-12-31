@@ -6,9 +6,10 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { spaces as liveSpaces, panes, run, shared, layout, openOverlay, window as appWindow } from "herdr";
-import { C, HEAD, MONO, label, corners, readLimits, WINDOWS, tone, ink, live } from "./kit.js";
+import { C, HEAD, MONO, label, corners, readLimits, WINDOWS, tone, ink, live, topic } from "./kit.js";
 import { agents, isDemo, demoLimits, demoLog } from "./demo.js";
 import { LOG } from "./track.js";
+import { foldTurns } from "./log.js";
 import { collapseAll, expandAll } from "./open.js";
 
 const visible = () => appWindow()?.visible !== false;
@@ -45,7 +46,7 @@ export class Standby {
     const all = panes();
     return (space?.tabs ?? []).map((t) => {
       const lead = all.find((p) => p.tab === t.id && p.program?.agent) ?? all.find((p) => p.tab === t.id);
-      const tab = { ...t, program: lead?.program?.name ?? "Terminal", label: t.named ? t.name : lead?.program?.name ?? `Tab ${t.index}` };
+      const tab = { ...t, program: lead?.program?.name ?? "Terminal", label: t.named ? t.name : (isDemo() ? null : topic(lead?.title, lead?.program?.name)) ?? lead?.program?.name ?? `Tab ${t.index}` };
       // Demo mode: sample programs and states, so a screenshot shows what the chips can say.
       const d = isDemo() ? DEMO_TABS[t.index - 1] : null;
       return d ? { ...tab, ...d, working_since: Date.now() - d.ago, changed_at: Date.now() - d.ago } : tab;
@@ -74,8 +75,8 @@ export class Standby {
       .child(div().w(8).h(8).rounded_full().flex_none().bg(COLOR[st])
         .when(st === "working" || blocked, (d) => d.loop("opacity", { from: 0.3, to: 1, period: blocked ? 800 : 1400 })))
       .child(v_flex().min_w(0).flex_1().max_w(190)
-        .child(div().truncate().text_size(13).text_color(C.text).child(t.label))
-        .when(!slim, (e) => e.child(div().truncate().text_size(10.5).text_color(blocked ? ink("#ffb3b9") : C.muted)
+        .child(div().truncate().text_size(13).line_height("17px").text_color(C.text).child(t.label))
+        .when(!slim, (e) => e.child(div().truncate().text_size(12).line_height("16px").text_color(blocked ? ink("#ffb3b9") : C.muted)
           .child(`${t.program} · ${note}${since ? ` · ${age(since)}` : ""}`))))
       .child(div().flex_none().px(5).py(1).border_1().border_color(ink("#22d3ee59")).text_size(10).text_color(C.cyan).child(isOpen ? "▴" : this.strip ? "›" : "▾"))
       .when(blocked, (e) => e.child(div().absolute().top(0).left(0).size_full().rounded(4).border_1().border_color(C.hot)
@@ -119,7 +120,7 @@ export class Standby {
   }
 
   row(key, value, color = C.text) {
-    return h_flex().items_center().gap(8).text_size(11.5).child(div().flex_none().text_color(C.muted).child(key))
+    return h_flex().items_center().gap(8).text_size(12).child(div().flex_none().text_color(C.muted).child(key))
       .child(div().flex_1()).child(div().min_w(0).truncate().text_color(color).child(value));
   }
 
@@ -129,7 +130,7 @@ export class Standby {
     const count = (s) => list.filter((a) => a.status === s).length;
     const limits = WINDOWS.map((w) => {
       const v = data?.windows?.[w.key];
-      return h_flex().items_center().gap(8).text_size(11.5)
+      return h_flex().items_center().gap(8).text_size(12)
         .child(div().w(36).flex_none().text_color(C.muted).child(w.label))
         .child(v ? this.segs(v.used, tone(v.used)) : div().flex_1().text_color(C.muted).child("--"))
         .child(div().flex_1())
@@ -145,15 +146,15 @@ export class Standby {
   }
 
   stream() {
-    const events = (isDemo() ? demoLog() : Array.isArray(shared(LOG)) ? shared(LOG) : []).slice(0, 6);
+    const events = foldTurns(isDemo() ? demoLog() : Array.isArray(shared(LOG)) ? shared(LOG) : []).slice(0, 6);
     const data = isDemo() ? demoLimits().data : this.limits;
     return v_flex().w(220).flex_none().gap(8)
       .child(label("EVENT STREAM"))
-      .when(!events.length, (e) => e.child(div().text_size(11.5).text_color(C.muted).child("Nothing yet.")))
+      .when(!events.length, (e) => e.child(div().text_size(12).text_color(C.muted).child("Nothing yet.")))
       .children(events.map((ev, i) => {
-        const own = ev.kind === "quest" || ev.kind === "level" || ev.kind === "badge";
+        const own = ev.kind === "focus" || ev.kind === "level";
         const [word, color] = LOG_WORD[ev.kind] ?? LOG_WORD.idle;
-        return h_flex().id(`standby-ev-${i}`).gap(8).text_size(11.5).opacity(1 - i * 0.12)
+        return h_flex().id(`standby-ev-${i}`).gap(8).text_size(12).opacity(1 - i * 0.12)
           .child(div().flex_none().text_color(C.muted).child(hm(ev.t)))
           .child(div().flex_1().min_w(0).truncate().text_color(own ? C.ok : C.text).child(own ? `★ ${ev.who}` : ev.who))
           .when(!own, (e) => e.child(div().flex_none().text_color(color).child(word)));
@@ -198,7 +199,7 @@ export class Standby {
         .child(svg(`${ART}/radar.svg`).absolute().left(0).top(0).size(40).text_color(C.cyan))
         .child(svg(`${ART}/sweep.svg`).absolute().left(0).top(0).size(40).text_color(C.cyan).spin(4000)))
       .child(v_flex().flex_none().mr(6).child(label("TABS"))
-        .child(div().text_size(10.5).text_color(C.muted).child(`${tabs.length} open · ${tabs.filter((t) => t.status === "working").length} running`)))
+        .child(div().text_size(12).text_color(C.muted).child(`${tabs.length} open · ${tabs.filter((t) => t.status === "working").length} running`)))
       .child(h_flex().id("cmd-strip-chips").flex_1().min_w(0).gap(10).overflow_x_scroll().children(tabs.map((t) => this.chip(t))))
       .child(h_flex().flex_none().gap(6).items_center()
         .when(Boolean(sidebarHidden), (e) => e.child(this.tool("strip-sidebar", "mods/workspace-chrome/sidebar.svg", null, "Show sidebar",
@@ -240,6 +241,6 @@ export class Standby {
           .child(div().max_w_full().truncate().font_family(HEAD).text_size(14).text_color(C.cyan).child(narrow ? "STANDBY" : "◢  S T A N D B Y  ◤"))
           .child(div().max_w_full().truncate().text_size(12).text_color(C.muted).child(
             `${tabs.length} tab${tabs.length === 1 ? "" : "s"} collapsed${blocked ? ` · ${blocked} need${blocked === 1 ? "s" : ""} you` : ""} · ${running} running`))
-          .when(!narrow, (e) => e.child(div().text_size(10.5).text_color(C.muted).child("Click a tab to open it")))));
+          .when(!narrow, (e) => e.child(div().text_size(12).text_color(C.muted).child("Click a tab to open it")))));
   }
 }

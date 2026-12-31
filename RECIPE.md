@@ -1,12 +1,12 @@
 # Glass Command
 
-A command-center layout for people who run Claude Code agents in Herdr. It is frosted glass over a faint cyan grid, with HUD corner brackets on every panel. Agents, spaces and git state sit on the left, the terminal in the middle, and Claude plan limits, daily quests, achievements, system load and an event log on the right. A small original companion, NOVA, levels up as you work. It worries when an agent waits on you and dozes when nothing happens.
+A command-center layout for people who run Claude Code agents in Herdr. It is frosted glass over a faint cyan grid, with HUD corner brackets on every panel. Agents, spaces and git state sit on the left, the terminal in the middle, and Claude plan limits, a pomodoro, system load and an event log on the right. A small original companion, NOVA, levels up as you work. It worries when an agent waits on you and dozes when nothing happens.
 
 ![Glass Command](preview.png)
 
 ## What you see
 
-The window has 10 px padding and 10 px gaps, `window_blur` on, and `mods/glass-cmd/art/grid.png` as the root background. That image is a 40 px cyan grid at about 6% alpha, with a brighter line and a small + mark every fifth line. The terminal is 30% opaque, so the blur shows through. The UI font is Geist Mono and the terminal font is JetBrains Mono, both 600 weight. Panel headings use Orbitron and numbers use Share Tech Mono (both OFL, in `mods/glass-cmd/fonts/`).
+The window has 10 px padding and 10 px gaps, `window_blur` on, and `mods/glass-cmd/art/grid.png` as the root background. That image is a 40 px cyan grid at about 6% alpha, with a brighter line and a small + mark every fifth line. The terminal is 30% opaque, so the blur shows through. The UI font is Geist Mono and the terminal font is JetBrains Mono, both 600 weight. Small text in the panels is 12 px (headings: Orbitron 10.5 px). Panel headings use Orbitron and numbers use Share Tech Mono (both OFL, in `mods/glass-cmd/fonts/`).
 
 The palette is: panel `#06101c73`, hairline `#22d3ee38`, accent cyan `#22d3ee`, text `#f4fbff`, muted `#b7d3e0`, warning `#fbbf24`, alert `#fb7a84`, good `#4ade80`. A gauge or bar is cyan below 75%, amber from 75% and red from 90%.
 
@@ -20,20 +20,17 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
    - `AGENTS` with `● n RUN` (cyan), `○ n IDLE` and `▲ n WAIT` (red when above zero);
    - `INBOX n`: the agent-inbox's unread count (red frame when one of them waits on you, cyan when only finishes); a click opens the inbox as a popup under it, right edges lined up;
    - when an agent waits on you, a red `▲ ALERT  <space> needs you · 3m →` pill whose border flashes;
+   - while a pomodoro is on, `FOCUS 18m` or `BREAK 4m` (a click starts or pauses it);
    - an HH:MM clock;
    - the window buttons (minimize, maximize, close) when the OS needs them.
 2. **Left column** (280 px):
    - Herdr's search bar.
-   - **COMPANION:**
-     - NOVA's hexagonal core (four looks, one per stage), floating up and down, with a flickering thruster and a glowing eye.
-     - The name, `Lv.n · stage s / 4` and an XP bar.
-     - A speech bubble.
-     - `Fed 182k tok · Streak 5d · Evolves Lv.10`.
-   - **SPACES // GIT** (a glass card, as tall as up to six rows): one row per space with its branch, `↑n` commits to push (amber) and `●n` uncommitted files (cyan). A small rotating radar shows one blip per space with changes.
-   - **UNITS** (a glass card, the rest of the column): one card per agent with the space, a status word, what it is doing now, the program, the tab and `T+` time.
+   - **Companion** (a slim card, 92 px): NOVA's hexagonal core (four looks, one per stage), floating up and down, with a flickering thruster and a glowing eye; beside it the name, `Lv.n`, the mood, an XP bar and what NOVA says. The tooltip has the stage, XP, tokens fed today, the streak and the next evolution.
+   - **SPACES // GIT** (a glass card, as tall as up to six rows): one row per space with its name and its branch (cut at 84 px, so the name stays readable; the tooltip has it whole), `↑n` commits to push (amber) and `●n` uncommitted files (cyan). A small rotating radar shows one blip per space with changes.
+   - **UNITS** (a glass card, the rest of the column): one card per agent with the space, a status word, what it is doing now, the conversation's name (else the program and the tab) and `T+` time. The ones that need you come first: waiting (the longest first), done, working, idle. An idle agent is one line: the space and `Idle 1h 12m`; when another agent works in the same space, the conversation's name or the tab too.
    - A faint cyan scan line sweeps the companion, spaces and units, up and down, every 12 s.
 3. **Center:**
-   - The **tab strip** (64 px, draggable), in place of a tab bar: a small turning radar, `TABS` with `n open · n running`, then every tab as a chip (a status dot, the name, `program · state · how long`; a red flashing frame when it waits on you). The shown tab's chip is lit and has `▴`. At the right: `+` (new tab), Files, Changes and `⇈` (collapse all); a sidebar button while the sidebar is hidden.
+   - The **tab strip** (64 px, draggable), in place of a tab bar: a small turning radar, `TABS` with `n open · n running`, then every tab as a chip (a status dot, the name — the one you gave the tab, else the terminal's title, which for Claude Code is the conversation's name, else the program — and `program · state · how long`; a red flashing frame when it waits on you). The shown tab's chip is lit and has `▴`. At the right: `+` (new tab), Files, Changes and `⇈` (collapse all); a sidebar button while the sidebar is hidden.
    - A 34 px **SESSION** strip for the focused pane's Claude Code session: lines added and removed, `TIME`, `API $` (cost at API prices) and a `CTX` bar.
    - The active tab's panes, with the Files and Changes side panel.
    - **STANDBY** (when every tab in the space is collapsed), in place of the strips and the panes:
@@ -43,12 +40,11 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
      - on the left `PLAN LIMITS` (5H and WEEK as ten-segment bars) and `UNITS` (running, waiting on you, done, idle); on the right `EVENT STREAM` (the last six events, fading) and `LINK` (statusline, agents);
      - at the bottom `◢ STANDBY ◤`, `n tabs collapsed · n need you · n running` and `Click a tab to open it`.
 4. **Right column** (310 px), top to bottom:
-   - **CLAUDE // QUOTA** (235 px): two 96 px ring gauges, 5H and WEEK, each with a dashed outer ring and `↻ time to reset`. Below them, `5H BURN` (%/h and whether it lasts to the reset) and `WEEK FORECAST` (≈ % at reset).
-   - **COST // API VALUE** (112 px): `TODAY` with the amount in Orbitron, seven small bars (today's bright), then `7 DAYS $…` and `TOP <project>`. `LEDGER ›` at the right of the heading; the whole card is a button. Until it is turned on: `OFF`, one sentence on what it reads, and `Turn on`.
-   - **DAILY QUESTS** (178 px): four quests with a check box, a progress bar and `+XP`. The heading shows `n/4 · resets 13h 28m`.
-   - **ACHIEVEMENTS** (150 px): 12 badges in two rows of six. A won badge is green with its icon; a locked one shows `?`. Below: `★ New: <name>` for a day, else `Next: <name>. <how>`.
+   - **CLAUDE // QUOTA** (246 px): two 96 px ring gauges, 5H and WEEK, each with a dashed outer ring and `↻ time to reset`. Below them, `5H BURN` (%/h and whether it lasts to the reset) and `WEEK FORECAST` (≈ % at reset).
+   - **COST // API VALUE** (118 px): `TODAY` with the amount in Orbitron, seven small bars (today's bright), then `7 DAYS $…` and `TOP <project>`. `LEDGER ›` at the right of the heading; the whole card is a button. Until it is turned on: `OFF`, one sentence on what it reads, and `Turn on`.
+   - **POMODORO** (120 px, up to 164 px in a break): the time left in Orbitron, `FOCUS | BREAK | LONG BREAK | PAUSED`, `Start`/`Pause`/`Resume`, `↺` (start this part over) and `»` (skip), a progress bar, one dot per focus until the long break, `n today` and a gear that opens the settings in the card's place. While a focus runs the last line counts `n finished · n waiting on you`; in a break it lists those agents (three at most, then `+n`), and a click goes there.
    - **SYSTEM** (162 px): a CPU line for the last 5 minutes, then 20-segment bars for CPU and MEM (with `used / total GB`).
-   - **EVENT LOG** (the rest): `HH:MM  space / tab  started | waiting on you | finished | stopped | joined | left`. Quests, level-ups and achievements show in green with a ★.
+   - **EVENT LOG** (the rest; the heading stays put and the rows scroll): `HH:MM  space / tab  started | waiting on you | finished · 3m | stopped | joined | left`. A finished turn is one row with how long it took: the `started` before it folds in (`foldTurns` in `log.js`). Level-ups and finished focuses show in green with a ★.
 5. **Ledger** (a dialog, 72% × 78% of the window, from the cost card, ![ledger](preview-ledger.png)), top to bottom:
    - `COST // LEDGER`, the ranges `7D` `30D` `ALL`, `COPY CSV` and `✕`;
    - four tiles: `TODAY` (sessions), `LAST 7 DAYS`, `LAST 30 DAYS` (active days), `PER ACTIVE DAY` (the highest day);
@@ -70,20 +66,20 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   - Done is green: DONE, `Done. Take a look`.
   - Idle is muted: `Idle 1h 12m`.
 
-  A card whose status just changed lights up (bright frame and `STATE → <word>`) and fades over about 1.5 s.
+  A card whose status just changed lights up (bright frame) and fades over about 1.5 s.
 - **Tabs:** a chip click shows that tab; a right-click opens Herdr's tab menu (rename, close, …); a double-click renames. Many tabs scroll sideways.
 - **Collapsing:** `▴` on the lit chip, `⇈`, or the command `glass-cmd.collapse` puts every tab away (Herdr's `tab.settle`: they keep running, and Herdr keeps it across restarts). STANDBY then replaces the center. A chip click there shows that tab (`tab.select` brings it back) and the strip returns; the other tabs stay put away until you click them. `Expand all` or `glass-cmd.expand` brings every tab back.
   - A tab whose agent waits on you is brought back by Herdr, which leaves STANDBY.
   - Only the radar sweep moves (the rings are drawn but still): with every part moving, Herdr used about 27% of one core against 13–15% normally; sweep only about 21%; fully still about 18%.
   - Narrow: below 960 px STANDBY drops the side columns; below 420 px the chips stack as slim rows, the radar loses its labels and then hides, and the bottom lines shorten. The strip drops the Files/Changes words when room is short.
-- **Narrow columns** (if someone sets other widths): below 250 px the companion stacks its figure above the words; below 230 px space rows drop the branch; on the folded rail (under 150 px) the companion is a small core with its mood dot, and spaces and units are dots. In the right column the rings shrink to as small as 56 px and the badge cells to 20 px; header notes truncate instead of overlapping.
-- **Demo mode:** with `"demo": true` in the top bar's props (`role: "top"`), every glass-cmd part shows sample data instead of yours: five spaces (web-app, api-server, mobile, docs, infra), five agents (two working, one waiting, one done, one idle), a sample session, limits, event log and progress (Lv.7, 6 of 12 badges); the first three tab chips show working, waiting and done. The tracker records nothing while it is on. `preview.png` was taken this way.
+- **Narrow columns** (if someone sets other widths): below 230 px space rows drop the branch; on the folded rail (under 150 px) the companion is a small core with its mood dot, and spaces and units are dots. In the right column the rings shrink to as small as 56 px; header notes truncate instead of overlapping.
+- **Demo mode:** with `"demo": true` in the top bar's props (`role: "top"`), every glass-cmd part shows sample data instead of yours: five spaces (web-app, api-server, mobile, docs, infra), five agents (two working, one waiting, one done, one idle), a sample session, limits, event log and progress (Lv.7, a focus running); the first three tab chips show working, waiting and done. The tracker records nothing while it is on. `preview.png` was taken this way.
 - **Clicks:**
   - A unit card, an event log row or the alert pill → `agent.focus`.
   - A space row → `space.select`.
   - `+` → `space.new`.
   - The quota card's copy button copies the statusLine setting.
-- **Hovers:** tooltips on rings (the exact reset time), spaces (folder, branch, ahead, behind, dirty), units, quests, badges (how to win them) and the cost.
+- **Hovers:** tooltips on rings (the exact reset time), spaces (folder, branch, ahead, behind, dirty), units, the pomodoro's buttons and the cost.
 - **Cost card and ledger:**
   - Off until `Turn on` is pressed (`data/glass-cmd/ledger/on`). `Turn off` stops the reading and keeps what was added up.
   - The value is what the same tokens cost at Anthropic's API prices (`prices.json`: input, output, cache reads, 5-minute and 1-hour cache writes, fast mode, US-only, Haiku 5.5's long-prompt card, web searches), worked out once per reply. A model without a price counts its tokens and shows `no price`.
@@ -97,41 +93,23 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   | --- | --- | --- |
   | WORRIED | an agent has waited over 1 min | amber, with a `!` |
   | TIRED | 5h quota at 80% or more | half-closed, muted |
-  | HAPPY | a quest, level or badge in the last 10 min | green, with `♪` |
+  | HAPPY | a level or a finished focus in the last 10 min | green, with `♪` |
   | FOCUSED | agents working | cyan |
   | SLEEPY | before 6 AM, or nothing for 30 min | a slit, with `z` |
   | CALM | none of the above | cyan |
 
   Each mood has its own line in the bubble.
 - **XP:**
-  - Each day earns min(300, tokens ÷ 1,000), + (lines changed ÷ 10), + 10 per commit, + 5 per finished turn, + each quest's XP.
+  - Each day earns min(300, tokens ÷ 1,000), + (lines changed ÷ 10), + 10 per commit, + 5 per finished turn. (Days from before the quests were removed keep what those earned.)
   - Reaching level L takes 80·(L−1)² XP in total.
   - The stages start at levels 1, 5, 10 and 20.
-- **Quests** (reset at local midnight):
-
-  | Quest | XP |
-  | --- | --- |
-  | Finish 3 agent turns | 50 |
-  | Answer 2 waits within 5 min | 80 |
-  | Push every repo (needs a commit that day, and nothing left to push) | 60 |
-  | Make 5 commits | 40 |
-- **Achievements:**
-
-  | Badge | How to win it |
-  | --- | --- |
-  | First Boot | Open the command center |
-  | 5-Day Streak, 30-Day Streak | A commit or a finished turn every day |
-  | Zero Wait | A finished day with 3+ waits, all answered within 5 min |
-  | Thousand-Line Day | Change 1,000 lines in one day |
-  | Eco Master | A weekly limit window, watched for 3+ days, ended under 50% |
-  | Night Owl | Commit between 2 and 5 AM |
-  | Early Bird | Commit between 5 and 7 AM |
-  | Full Squad | 3 agents working at once |
-  | Century | 100 commits in total |
-  | First Evolution | Reach level 5 |
-  | Quest Master | All quests cleared on 7 days |
-
-  A new badge glows for 10 minutes.
+- **Pomodoro:**
+  - 25 min focus, 5 min break, 15 min after every fourth focus. The gear changes them with `−` / `+`: focus 5–120 min, break 1–30, long break 5–60, after 2–8 focuses. A part already started keeps its length. `Defaults` goes back to the layout's lengths, which are `"pomodoro": {"focus": 50, "break": 10, "long": 20, "every": 3}` in the top bar's props (any of them).
+  - Each part waits for you to start it, unless `Start the next part by itself` is on (it still waits when Herdr was closed as the part ended). When one is over: a notification, Herdr's "done" sound, and the next part ready. A skipped focus doesn't count; the counts start over each day.
+  - During a focus, `<agent> finished` notifications are dropped (`mods/glass-toast`, the layout's `"toast"`) and only counted on the card. Agents waiting on you notify and alert as always. Herdr plays its own sounds, which a layout can't hold back.
+  - "Finished" means Herdr's `done`: finished and not looked at yet.
+  - The state and your settings are in `data/glass-cmd/pomodoro.json`, so a reload or a restart goes on counting. The clock runs in the top bar: in another layout nothing notifies until you come back.
+  - The command `glass-cmd.pomodoro` starts or pauses it.
 - **Polling** (paused while the window is hidden):
 
   | What | How often |
@@ -150,7 +128,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   - `body` row:
     - `sidebar` (280, background `#050c1614`, no border, gap 8): sheet-side `top` and `foot` on strips of the card color `#06101c73` with radius 6 (so they stay readable over a bright desktop). The top strip is 57 px: the stock search row keeps 11 px above itself, so an 11 px empty row below centers it, and `glass-cmd {role:"left", name:"NOVA"}` between them.
     - `work` (background `#050c1614`, no border): `standby-strip` = `glass-cmd {role:"standby", strip:true}` (64, padding 6 8, `window_drag`), `session` = `glass-cmd {role:"session"}` (34), and `work-body`: the stock sheet (the active tab's panes and the files/changes panel) followed by `standby` = `glass-cmd {role:"standby"}` (hidden, background `#06101c59`, radius 6).
-    - `right` (310): `quota`, `cost`, `quests`, `badges`, `system`, `log`.
+    - `right` (310): `quota`, `cost`, and `feed` = `glass-cmd {role:"feed"}` (min 96): the pomodoro, system and the log in one block, so the log takes what the others leave.
   - `floating`: `glass-cmd {role:"boot"}` at top center.
   - Theme `themes/glass-cmd.json`.
 - **Layout `layouts/glass-cmd-light.json`:** built from the dark one by `scripts/make-light.js` (same tree; other `theme`, `colors`, root image and hex node backgrounds). Change the dark layout, then run the script; don't edit the light file.
@@ -163,9 +141,11 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   | `edge` | `main.js` | corner brackets for a frame (not used by this layout) |
   | `left` | `fx.js` | companion, spaces and units, plus the scan line |
   | `session` | `session.js` | the SESSION strip |
-  | `quests`, `badges`, `companion` | `progress.js` | quests, achievements, the companion |
+  | `companion` | `progress.js` | the companion |
+  | `pomodoro` | `pomo.js` | the pomodoro |
   | `system` | `system.js` | system load |
   | `log` | `log.js` | the event log |
+  | `feed` | `fx.js` | the pomodoro, system and the event log, stacked |
   | `cost`, `ledger` | `cost.js` | the cost card and its dialog |
   | `boot` | `fx.js` | the boot box |
   | `standby` | `standby.js` | the STANDBY panel; with `strip: true` the tab strip |
@@ -174,7 +154,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   - `demo.js` wraps `agents()` and `spaces()` and holds the sample data; the other files read agents and spaces through it, so demo mode switches everything at once.
   - `kit.js` holds both palettes. Every copy calls `setSkin()` first in `render`: a dark `theme().foreground` means the light palette. All copies together read the theme at most twice a second: reading it on every render cost about 3% of a core. `C.<name>` reads the current palette, `ink("#22d3ee1f")` turns a dark-palette literal into its light counterpart with the same alpha, and `live(() => ({…}))` wraps color tables kept at module level.
   - `ledger.js` (plain Node) reads `<Claude folder>/projects/**/*.jsonl` from where it stopped last time, whole lines only, and adds up `usage` per day, project and model. It counts a message id once (a reply is written once per content block, and a forked session repeats old ones) and takes the last line's numbers. It writes `ledger.json` (the totals) and `state.json` (positions and counted ids), and prints only counts. About 5 s for 2.5 GB the first time, under a second after.
-  - `open.js` collapses and expands the shown space's tabs and has `syncStandby()`, which the top bar calls on every render to show and hide `session`, `sheet`, `standby`, `standby-strip` and `sheet-left-margin` (`layout.show`/`layout.hide`, only when a node is wrong). The top bar also takes the commands `glass-cmd.collapse`, `glass-cmd.expand` and `glass-cmd.ledger`.
+  - `open.js` collapses and expands the shown space's tabs and has `syncStandby()`, which the top bar calls on every render to show and hide `session`, `sheet`, `standby`, `standby-strip` and `sheet-left-margin` (`layout.show`/`layout.hide`, only when a node is wrong). The top bar also takes the commands `glass-cmd.collapse`, `glass-cmd.expand`, `glass-cmd.ledger` and `glass-cmd.pomodoro`.
   - `inbox.js` is an exact copy of `mods/agent-inbox/inbox.js` (a mod may not import from another mod's folder). The top bar calls its `track()` on each render and every 5 s, so the inbox is kept even when its panel is not on screen.
   - `track.js` is the one progress tracker. It lives in the top bar, watches `agents()` on each render and polls git and the token ledger. It saves `data/glass-cmd/progress.json` and publishes `shared("glass-cmd.progress")` and `shared("glass-cmd.log")` for the other parts.
   - Drawing: rings and the CPU line use `window.paint_path` with `PathBuilder`. The companion is `art/core-1..4.svg` and `flame.svg` (single color, tinted), with `div` layers for the halo, eye and antenna. The radar is `art/radar.svg`, plus `art/sweep.svg` with `.spin(3000)`. STANDBY's radar is `art/standby-dial.svg`, `standby-ring1.svg`, `standby-ring2.svg`, `standby-sweep.svg` (520 px viewBox, tinted, the sweep at `#22d3ee99` with `.spin(4000)`) and `hex.svg`; the strip's buttons use `art/collapse-all.svg` and `art/expand-all.svg`.
@@ -191,6 +171,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   - `props.compact`: an `INBOX n` button. In other layouts the list's `Pin to title bar` adds it as a floating block over the tab bar (in a `<name>-inbox` copy of Herdr's own layouts). This layout doesn't need it: the top bar has its own button.
   - Commands, in the palette as `Inbox: …` and for `keys.json`: `agent-inbox.next` (go to the top unread agent), `agent-inbox.mark` (put the focused pane's agent in the inbox as unread: "look at it later"), `agent-inbox.read-all`.
   - State: `shared("agent-inbox.state")` for every copy, saved to `<herdr home>/data/agent-inbox/inbox.json`; the unread count is `shared("agent-inbox.unread")` and the app badge (`setBadge`, macOS only).
+- **Mod `glass-toast`** (`place: none`): a copy of Herdr's `toast` that closes `<program> finished` at once while a focus runs. The layouts name it as `"toast"`.
 - **`mods/glass-usage/tap.js`:** the Claude Code statusline (plain Node, not a Herdr mod). After each reply it:
   - saves the session's totals to `data/glass-usage/sessions/<id>.json`;
   - appends rising plan limits to `history.jsonl`;
@@ -211,6 +192,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
 - The transcripts hold whole conversations. `ledger.js` must never write, print or log anything from them but the fields above. Claude Code deletes them after about a month: the ledger keeps the days, so never rebuild `ledger.json` from scratch.
 - Never keep a color from `C` at module level: module code runs once and is shared by both layouts, so it would keep the first palette. Use `live()`.
 - Name the layout's theme for both appearances (`"theme": { "light": "glass-cmd", "dark": "glass-cmd" }`, the light layout likewise). With a single name, once someone changes Appearance in Settings Herdr saves a pair for the layout and fills the other half with its own theme (`paper` or `ink`): the terminal then gets dark text on dark glass. A pair saved earlier in `layouts/.state/<layout>.json` still wins over the file.
+- Herdr draws tooltips on the theme's `surface`. Keep that color opaque in the layout's `colors`: a see-through one lets the text below show through the tip.
 - `window_blur` turns off `corners`. Keep `sheet-left-margin` in the tree: `syncStandby()` shows it while the sidebar is hidden.
 
 ## Done when
@@ -223,7 +205,8 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
 - With the cost card on, `Covers` in the ledger is 90% or more, and running `ledger.js` twice in a row adds nothing the second time.
 - The tab strip lists every tab and switches on click; `⇈` shows STANDBY with a chip and a radar dot per tab; a chip there shows that tab with the strip back, and `Expand all` restores every tab.
 - An agent waiting on you turns its unit card red, puts `▲ ALERT` in the top bar and makes NOVA WORRIED after a minute. Clicking the alert focuses that agent.
-- When an agent finishes a turn, the event log adds `finished`, and `Finish 3 agent turns` advances. The third turn adds `★ Quest done` and XP.
+- When an agent finishes a turn, the event log adds `finished`.
+- A focus that ends notifies, adds `★ Focus done` to the log and gets the break ready. While it runs, a finished agent shows no notification and one waiting on you does.
 - An agent that waits or finishes while you are elsewhere raises `INBOX n`; it stays after you glance at its pane, a click on its row goes there and clears it, and a wait you answer clears on its own.
 - The space rows' `↑`/`●` counts match `git status` in each space's terminal folder.
 - The CPU line gains a point every 15 s.

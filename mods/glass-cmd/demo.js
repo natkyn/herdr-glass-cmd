@@ -52,7 +52,7 @@ export function demoLog() {
   const e = (m, kind, who, addr = null) => ({ t: now - m * MIN, kind, who, addr });
   return [
     e(0.5, "blocked", "api-server / auth"),
-    e(3, "quest", "Quest done: Make 5 commits (+40 XP)"),
+    e(3, "focus", "Focus done (2 today)"),
     e(4, "working", "web-app / 1"),
     e(6, "done", "mobile / 1"),
     e(12, "working", "infra / 1"),
@@ -65,19 +65,10 @@ export function demoLog() {
 }
 
 export function demoProgress() {
-  const now = Date.now();
-  const h = 3600e3;
   return {
     xp: 3400, level: 7, stage: 2, into: 520, need: 1040, next: 10,
-    today: { tokens: 482000, lines: 1240, commits: 6, turns: 9, quick: 1 },
-    streak: 12, unpushed: 3, five: 38,
-    quests: [
-      { id: "turns", text: "Finish 3 agent turns", xp: 50, done: true, pct: 1 },
-      { id: "quick", text: "Answer 2 waits within 5 min", xp: 80, done: false, pct: 0.5 },
-      { id: "push", text: "Push every repo (commit first)", xp: 60, done: false, pct: 0 },
-      { id: "commits", text: "Make 5 commits", xp: 40, done: true, pct: 1 },
-    ],
-    unlocked: { boot: now - 20 * 24 * h, streak5: now - 8 * 24 * h, bird: now - 5 * 24 * h, evolve: now - 4 * 24 * h, k_lines: now - 2 * 24 * h, squad: now - 3 * h },
+    today: { tokens: 482000, lines: 1240, commits: 6, turns: 9 },
+    streak: 12, five: 38,
   };
 }
 

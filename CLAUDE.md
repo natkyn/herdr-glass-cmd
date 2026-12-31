@@ -1,6 +1,6 @@
 # herdr-glass-cmd
 
-Herdr 的指揮中心版面：HUD 框角、Claude 用量環形錶、agent 名冊、git、小夥伴與每日任務成就，可以分享給別人用。說明見 `README.md`，完整規格見 `RECIPE.md`。
+Herdr 的指揮中心版面：HUD 框角、Claude 用量環形錶、agent 名冊、git、小夥伴與番茄鐘，可以分享給別人用。說明見 `README.md`，完整規格見 `RECIPE.md`。
 
 - 實際在跑的檔案在 Herdr home（`~/.config/herdr-app`）：先在那裡改（存檔會自動重新載入），用 `herdr-app check mods/glass-cmd` 檢查、`herdr-app shot` 截圖確認，再跑 `node scripts/sync.js` 複製進這個 repo。不要只改 repo 裡的副本。
 - 介面文字一律英文（要給別人用）；文件和回報用繁體中文。

@@ -5,10 +5,13 @@ import { h_flex, v_flex } from "gpui-base";
 import { spaces, agents } from "./demo.js";
 import { C, HEAD, corners, card, readLimits, ink } from "./kit.js";
 import { Companion } from "./progress.js";
+import { Pomodoro } from "./pomo.js";
 import { Spaces, Units } from "./side.js";
+import { System } from "./system.js";
+import { Log } from "./log.js";
 
 /** When each role fades in (ms after it starts): after the boot box, left to right. */
-export const FADE_AT = { top: 2300, edge: 2500, companion: 2500, left: 2500, session: 2700, quota: 2800, cost: 2850, quests: 2900, badges: 3000, system: 3100, log: 3200 };
+export const FADE_AT = { top: 2300, edge: 2500, companion: 2500, left: 2500, session: 2700, quota: 2800, cost: 2850, pomodoro: 2900, system: 3100, log: 3200, feed: 3000 };
 const LINE_MS = 280;
 
 /** Fades a role's panel in once, `at` ms after it starts. */
@@ -92,9 +95,27 @@ export class Left {
       })
       .when(Boolean(scan), (e) => e.child(scan))
       .child(v_flex().size_full().gap(10)
-        .child(div().h(this.w && this.w < 150 ? 64 : this.w && this.w < 250 ? 296 : 250).flex_none().child(this.companion.render(cx, this.w ?? 0)))
+        .child(div().h(this.w && this.w < 150 ? 64 : 92).flex_none().child(this.companion.render(cx, this.w ?? 0)))
         // Spaces as tall as their rows (up to 6), units take the rest.
         .child(div().h(Math.min(6, Math.max(1, spaces().length)) * 36 + 58).flex_none().child(card(this.spaces.render(cx))))
         .child(div().flex_1().min_h(0).child(card(this.units.render(cx)))));
+  }
+}
+
+// ------------------------------------------------------------------ right column
+
+/** The pomodoro, system and the event log in one block: the log takes what the others leave. */
+export class Feed {
+  init(p, cx) {
+    this.pomodoro = new Pomodoro(); this.pomodoro.init?.(p, cx);
+    this.system = new System(); this.system.init?.(p, cx);
+    this.log = new Log(); this.log.init?.(p, cx);
+  }
+
+  render(cx) {
+    return v_flex().size_full().gap(10).overflow_hidden()
+      .child(div().h(this.pomodoro.height()).flex_none().child(this.pomodoro.render(cx)))
+      .child(div().h(162).flex_none().child(this.system.render(cx)))
+      .child(div().flex_1().min_h(96).child(this.log.render(cx)));
   }
 }

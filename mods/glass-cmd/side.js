@@ -3,7 +3,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { panes, run, exec, hc, window as appWindow } from "herdr";
 import { spaces, agents, isDemo, demoGit, demoGitAll, demoMsg } from "./demo.js";
-import { C, HEAD, label, ink, live } from "./kit.js";
+import { C, HEAD, label, ink, live, topic } from "./kit.js";
 
 const visible = () => appWindow()?.visible !== false;
 const SPACE_DOT = ["#22d3ee", "#fbbf24", "#38bdf8", "#c084fc", "#4ade80", "#f472b6", "#a3e635"];
@@ -92,9 +92,10 @@ export class Spaces {
     if (this.narrow) return el.justify_center().px(0);
     return el
       .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(s.active ? C.text : C.muted).child(s.name))
-      .when(!this.tight, (e) => e.child(div().flex_none().text_size(11).text_color(C.muted).child(branch)))
-      .child(div().w(26).flex_none().text_right().text_size(11).text_color(C.warn).child(g?.ahead ? `↑${g.ahead}` : ""))
-      .child(div().w(26).flex_none().text_right().text_size(11).text_color(C.cyan).child(g?.dirty ? `●${g.dirty}` : ""));
+      // The name comes first: a long branch is cut (the tooltip has it whole).
+      .when(!this.tight && Boolean(branch), (e) => e.child(div().flex_none().max_w(84).truncate().text_size(12).text_color(C.muted).child(branch)))
+      .when(Boolean(g?.ahead), (e) => e.child(div().flex_none().text_size(12).text_color(C.warn).child(`↑${g.ahead}`)))
+      .when(Boolean(g?.dirty), (e) => e.child(div().flex_none().text_size(12).text_color(C.cyan).child(`●${g.dirty}`)));
   }
 
   /** A small radar: the sweep turns; each repo with uncommitted changes is a blip. */
@@ -133,6 +134,11 @@ const STATE = live(() => ({
   idle: { word: "IDLE", color: C.muted, pulse: false },
 }));
 
+/** Who needs you first: waiting (the longest first), finished, working, idle. Else Herdr's order. */
+const RANK = { blocked: 0, done: 1, working: 2 };
+const byNeed = (list) => list.map((a, i) => ({ a, i })).sort((x, y) => (RANK[x.a.status] ?? 3) - (RANK[y.a.status] ?? 3)
+  || (x.a.status === "blocked" ? (x.a.since ?? 0) - (y.a.since ?? 0) : 0) || x.i - y.i).map((x) => x.a);
+
 export class Units {
   init(_p, cx) {
     this.msg = new Map();
@@ -166,7 +172,10 @@ export class Units {
     });
   }
 
-  unit(a) {
+  /** `twin`: another agent works in the same space, so the space's name alone doesn't tell them apart. */
+  unit(a, twin = false) {
+    const program = a.program?.name ?? a.app ?? "agent";
+    const about = topic(a.title ?? panes().find((p) => p.terminal === a.address)?.title, program);
     const st = STATE[a.status] ?? STATE.idle;
     const blocked = a.status === "blocked";
     const msg = a.status === "working" || blocked ? (isDemo() ? demoMsg(a.address) : this.msg.get(a.address)) : null;
@@ -176,26 +185,30 @@ export class Units {
       .border_1().border_color(blocked ? C.hot : a.status === "working" ? ink("#22d3ee73") : C.line)
       .bg(blocked ? ink("#fb7a8414") : ink("#22d3ee08"))
       .hover((s) => s.bg(ink("#22d3ee14")))
-      .tooltip(`${a.space_name} / ${a.tab_name}\n${a.program?.name ?? a.app ?? "agent"} · ${st.word}${since ? ` · ${since}` : ""}`)
+      .tooltip(`${a.space_name} / ${a.tab_name}${about ? `\n${about}` : ""}\n${program} · ${st.word}${since ? ` · ${since}` : ""}`)
       .on_click(() => run("agent.focus", { terminal: a.address }));
     const dot = div().w(8).h(8).rounded_full().flex_none().bg(st.color)
       .when(st.pulse, (d) => d.loop("opacity", { from: 0.3, to: 1, period: blocked ? 800 : 1400 }));
     if (this.narrow) return el.h(30).flex().items_center().justify_center().child(dot);
+    // Nothing going on: one line.
+    if (!RANK.hasOwnProperty(a.status)) return el.child(h_flex().px(10).py(6).gap(8).items_center()
+      .child(dot)
+      .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(C.muted).child(twin ? `${a.space_name} / ${about ?? a.tab_name}` : a.space_name))
+      .child(div().flex_none().text_size(12).text_color(C.muted).child(note)));
     return el.child(v_flex().px(10).py(8).gap(5)
       .child(h_flex().items_center().gap(8)
         .child(dot)
         .child(div().flex_1().min_w(0).truncate().text_size(13).child(a.space_name))
-        .child(div().flex_none().text_size(10.5).text_color(st.color).child(st.word)))
-      .child(div().text_size(11.5).line_height("16px").max_h(32).overflow_hidden().text_color(blocked ? ink("#ffb3b9") : C.muted).child(note))
-      .child(h_flex().text_size(10.5).text_color(C.muted)
-        .child(div().flex_1().min_w(0).truncate().child(`${a.program?.name ?? a.app ?? "agent"} · ${a.tab_name}`))
+        .child(div().flex_none().text_size(12).text_color(st.color).child(st.word)))
+      .child(div().text_size(12).line_height("16px").max_h(32).overflow_hidden().text_color(blocked ? ink("#ffb3b9") : C.muted).child(note))
+      .child(h_flex().text_size(12).text_color(C.muted)
+        .child(div().flex_1().min_w(0).truncate().child(about ?? `${program} · ${a.tab_name}`))
         .child(div().flex_none().child(since ? `T+${since}` : ""))))
       // A status change: the frame lights up, then fades.
       .when(this.flashAt.has(a.address) && Date.now() - this.flashAt.get(a.address) < 2600, (e) => {
         const lit = Date.now() - this.flashAt.get(a.address) < 900;
         return e.child(div().id(`cmd-flash-${a.address}`).absolute().top(0).left(0).size_full().rounded(4).border_2().border_color(ink("#a5f3fc"))
-          .bg(ink("#22d3ee1f")).opacity(lit ? 1 : 0).transition("opacity", { duration: 1400, easing: "ease-out" })
-          .child(div().absolute().right(8).bottom(5).text_size(9.5).text_color(ink("#a5f3fc")).child(`STATE → ${st.word}`)));
+          .bg(ink("#22d3ee1f")).opacity(lit ? 1 : 0).transition("opacity", { duration: 1400, easing: "ease-out" }));
       })
       // A waiting unit's border flashes.
       .when(blocked, (e) => e.child(div().absolute().top(0).left(0).size_full().rounded(4).border_1().border_color(C.hot)
@@ -212,12 +225,12 @@ export class Units {
     }
     const head = h_flex().items_center().px(8).pb(4)
       .child(label("UNITS")).child(div().flex_1())
-      .child(div().text_size(10.5).text_color(C.muted).child(`${String(list.length).padStart(2, "0")} ONLINE`));
+      .child(div().text_size(12).text_color(C.muted).child(`${String(list.length).padStart(2, "0")} ONLINE`));
     // The heading stays put; only the cards scroll.
     return sized(this, v_flex().size_full().px(8).pt(10).pb(8).gap(8)
       .when(!this.narrow, (e) => e.child(head))
       .child(v_flex().id("cmd-unit-cards").flex_1().min_h(0).gap(8).when(!this.narrow, (e) => e.pr(8)).overflow_y_scrollbar()
         .when(!list.length && !this.narrow, (e) => e.child(div().px(8).text_size(12).text_color(C.muted).child("No agents.")))
-        .children(list.map((a) => this.unit(a)))));
+        .children(byNeed(list).map((a) => this.unit(a, list.some((b) => b !== a && b.space_name === a.space_name))))));
   }
 }

@@ -15,7 +15,7 @@ function bar(name, pct, note) {
   const on = Math.round((Math.max(0, Math.min(100, pct ?? 0)) / 100) * SEGS);
   const color = pct == null ? C.muted : tone(pct);
   return v_flex().gap(5)
-    .child(h_flex().items_center().gap(8).text_size(11.5)
+    .child(h_flex().items_center().gap(8).text_size(12)
       .child(div().flex_none().text_color(C.muted).child(name))
       .child(div().flex_1())
       .when(Boolean(note), (e) => e.child(div().min_w(0).truncate().text_color(C.muted).child(note)))
@@ -58,7 +58,7 @@ export class System {
     const paint = globalThis.window.paint_path;
     const box = div().id("cmd-wave").relative().w_full().h(h).flex_none().border_b_1().border_color(C.line)
       .on_size_change((size, cx) => { if (Math.abs(size.width - this.w) > 1) { this.w = size.width; cx.notify(); } });
-    if (!w || pts.length < 2) return box.child(div().text_size(10.5).text_color(C.muted).min_w(0).truncate().child("sampling…"));
+    if (!w || pts.length < 2) return box.child(div().text_size(12).text_color(C.muted).min_w(0).truncate().child("sampling…"));
     const step = w / (KEEP - 1);
     const x0 = w - step * (pts.length - 1);
     const y = (v) => h - 2 - (Math.max(0, Math.min(100, v)) / 100) * (h - 4);
@@ -75,7 +75,7 @@ export class System {
     const s = this.s;
     return card(v_flex().size_full().px(14).py(12).gap(10)
       .child(h_flex().items_center().gap(8).child(label("SYSTEM")).child(div().flex_1())
-        .child(div().text_size(10.5).text_color(C.muted).min_w(0).truncate().child(s ? `CPU · 5 MIN · ${s.cores} CORES` : "")))
+        .child(div().text_size(12).text_color(C.muted).min_w(0).truncate().child(s ? `CPU · 5 MIN · ${s.cores} CORES` : "")))
       .when(Boolean(this.error), (e) => e.child(div().text_size(12).text_color(C.warn).child(this.error)))
       .when(!this.error, (e) => e
         .child(this.wave())

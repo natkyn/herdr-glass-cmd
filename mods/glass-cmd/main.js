@@ -5,8 +5,9 @@
 //   spaces spaces with their git state; units the agents as a roster (side.js)
 //   session the focused pane's Claude session (session.js); log  agent status changes (log.js)
 //   system CPU and memory load (system.js, probe.js)
-//   companion, quests, badges  the XP companion, daily quests, achievements (progress.js, track.js)
+//   companion  the XP companion (progress.js, track.js); pomodoro  focus and breaks (pomo.js)
 //   left   companion + spaces + units in one block with a scan line; boot  the boot sequence (fx.js)
+//   feed   pomodoro + system + log in one block, so the log takes what the others leave (fx.js)
 //   standby  the radar panel shown in the sheet's place when every tab is put away (standby.js)
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -19,8 +20,9 @@ import { Log } from "./log.js";
 import { System } from "./system.js";
 import { readHistory, forecast } from "./burn.js";
 import { Tracker } from "./track.js";
-import { Companion, Quests, Badges } from "./progress.js";
-import { Boot, Left, Fade, FADE_AT } from "./fx.js";
+import { Companion } from "./progress.js";
+import { Pomodoro, configure, load as pomoLoad, tick as pomoTick, toggle as pomoToggle, short as pomoShort } from "./pomo.js";
+import { Boot, Left, Feed, Fade, FADE_AT } from "./fx.js";
 import { Standby } from "./standby.js";
 import { Cost, Ledger, openLedger } from "./cost.js";
 import { syncStandby, collapseAll, expandAll } from "./open.js";
@@ -34,14 +36,23 @@ class Top {
   init(p, cx) {
     // Demo mode (props.demo): every part shows sample data, for a screenshot to share.
     if (isDemo() !== (p?.demo === true)) setShared(DEMO, p?.demo === true);
-    // The one progress tracker (XP, quests, badges, event log) lives with the top bar.
+    // The one progress tracker (XP, event log) lives with the top bar.
     this.tracker = new Tracker();
     this.tracker.start(cx);
     inboxLoad(cx);
+    configure(p?.pomodoro);
+    pomoLoad(cx);
+    cx.timer.every(1000, (cx) => {
+      const line = pomoTick(cx);
+      if (line) { this.tracker.event("focus", line); this.tracker.settle(); }
+      // Redraw only when the minutes shown change.
+      const t = pomoShort()?.text;
+      if (t !== this.pomoText) { this.pomoText = t; cx.notify(); }
+    });
     cx.timer.every(5000, (cx) => inboxTrack(cx));
-    // Commands for keys or the CLI: glass-cmd.collapse (every tab away: STANDBY) / glass-cmd.expand (every tab back) / glass-cmd.ledger.
-    const COMMANDS = { collapse: collapseAll, expand: expandAll, ledger: openLedger };
-    cx.spawn(async (cx) => { for (;;) { const c = await nextCommand(); COMMANDS[c]?.(); cx.notify(); } });
+    // Commands for keys or the CLI: glass-cmd.collapse (every tab away: STANDBY) / glass-cmd.expand (every tab back) / glass-cmd.ledger / glass-cmd.pomodoro (start or pause).
+    const COMMANDS = { collapse: collapseAll, expand: expandAll, ledger: openLedger, pomodoro: pomoToggle };
+    cx.spawn(async (cx) => { for (;;) { const c = await nextCommand(); COMMANDS[c]?.(cx); cx.notify(); } });
     cx.timer.every(15000, (cx) => { if (visible()) cx.notify(); });
   }
 
@@ -68,6 +79,18 @@ class Top {
         .child(div().text_color(C.hot).child("→")))
       .child(div().absolute().top(0).left(0).size_full().rounded(4).border_1().border_color(C.hot)
         .loop("opacity", { from: 0.1, to: 1, period: 800 }));
+  }
+
+  /** FOCUS 18m, while a pomodoro is on: a click starts or pauses it. */
+  pomodoro() {
+    const p = pomoShort();
+    if (!p) return null;
+    const color = !p.running ? C.muted : p.focus ? C.cyan : C.ok;
+    return h_flex().id("cmd-pomo").flex_none().items_center().gap(8).px(10).py(5).rounded(4).cursor_pointer().text_size(13)
+      .hover((s) => s.bg(ink("#22d3ee1f"))).tooltip(p.running ? "Pause" : "Start")
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click((_e, cx) => { pomoToggle(cx); cx.notify(); })
+      .child(div().font_family(HEAD).text_size(10).font_weight(700).text_color(color).child(p.word))
+      .child(div().text_color(C.text).child(p.text));
   }
 
   /** INBOX n: agents that waited or finished and you haven't looked at yet (agent-inbox). */
@@ -107,7 +130,7 @@ class Top {
     const idle = list.length - run_ - wait;
     const space = spaces().find((s) => s.active)?.name ?? "—";
     const now = new Date();
-    const w = appWindow();
+    const w = appWindow(), pomo = this.pomodoro();
     const sep = () => div().w(1).h(22).flex_none().bg(C.line);
     const bar = h_flex().size_full().items_center().gap(20).pl(16).pr(8)
       .child(h_flex().flex_none().items_center().gap(10)
@@ -126,6 +149,7 @@ class Top {
       .child(this.inbox())
       .when(wait > 0, (el) => el.child(this.alert(list.filter((a) => a.status === "blocked"))))
       .child(sep())
+      .when(Boolean(pomo), (el) => el.child(pomo))
       .child(div().flex_none().font_family(HEAD).text_size(16).child(`${pad2(now.getHours())}:${pad2(now.getMinutes())}`))
       .when(Boolean(w?.buttons), (el) => el.child(sep()).child(h_flex().flex_none().gap(2)
         .child(this.winButton("cmd-min", "mods/tabs/win-min.svg", "window.minimize"))
@@ -166,8 +190,8 @@ class Quota {
         .child(ring(used, size, tone(used)))
         .child(v_flex().absolute().top(0).left(0).size(size).items_center().justify_center()
           .child(div().font_family(HEAD).text_size(size >= 80 ? 18 : 14).text_color(live ? tone(used) : C.muted).child(live ? `${Math.round(used)}%` : "--"))
-          .child(div().text_size(10).text_color(C.muted).min_w(0).truncate().child(w.label))))
-      .child(div().text_size(11).text_color(C.muted).min_w(0).truncate().child(live ? `↻ ${remain}` : v ? "↻ reset" : "↻ --"));
+          .child(div().text_size(12).text_color(C.muted).min_w(0).truncate().child(w.label))))
+      .child(div().text_size(12).text_color(C.muted).min_w(0).truncate().child(live ? `↻ ${remain}` : v ? "↻ reset" : "↻ --"));
   }
 
   /** Nothing has reported yet: how to connect Claude Code's statusline to tap.js. */
@@ -176,14 +200,14 @@ class Quota {
     const setting = `"statusLine": { "type": "command", "command": "node \\"${tap}\\"" }`;
     return card(v_flex().size_full().px(14).py(12).gap(9)
       .child(h_flex().items_center().gap(8).child(label("CLAUDE // QUOTA")).child(div().flex_1())
-        .child(div().text_size(10).text_color(C.warn).min_w(0).truncate().child("NOT CONNECTED")))
+        .child(div().text_size(12).text_color(C.warn).min_w(0).truncate().child("NOT CONNECTED")))
       .child(div().text_size(12).line_height("17px").text_color(C.text)
         .child("Add this statusLine to ~/.claude/settings.json, then send Claude Code a message."))
       .child(div().id("cmd-connect-copy").px(10).py(6).rounded(4).border_1().border_color(C.cyan).cursor_pointer()
         .text_size(12).text_color(C.cyan).hover((s) => s.bg(ink("#22d3ee1f")))
         .on_click((_e, cx) => { cx.write_to_clipboard(setting); this.copied = true; cx.notify(); })
         .child(this.copied ? "✓ Copied. Paste it into settings.json" : "Copy the statusLine setting"))
-      .child(div().text_size(11).line_height("16px").text_color(C.muted)
+      .child(div().text_size(12).line_height("16px").text_color(C.muted)
         .child("Already have a statusline? Keep it: put -- and its command after tap.js.")));
   }
 
@@ -194,7 +218,7 @@ class Quota {
     const size = this.w ? Math.max(56, Math.min(96, Math.floor((this.w - 44) / 2))) : 96;
     return widthOf(this, "cmd-quota", card(v_flex().size_full().px(14).pt(12).pb(12).gap(10)
       .child(h_flex().items_center().gap(8).child(label("CLAUDE // QUOTA")).child(div().flex_1())
-        .child(div().text_size(10).text_color(C.muted).min_w(0).truncate().child(this.data && Object.keys(this.data.windows).length ? "LIVE" : "STANDBY")))
+        .child(div().text_size(12).text_color(C.muted).min_w(0).truncate().child(this.data && Object.keys(this.data.windows).length ? "LIVE" : "STANDBY")))
       .child(h_flex().flex_1().items_center().justify_around().children(WINDOWS.map((w) => this.gauge(w, size))))
       .child(div().h(1).bg(C.line))
       .child(this.burnRow("5H BURN", this.burn?.five))
@@ -202,7 +226,7 @@ class Quota {
   }
 
   burnRow(name, f) {
-    return h_flex().items_center().gap(8).text_size(11.5)
+    return h_flex().items_center().gap(8).text_size(12)
       .child(div().flex_none().text_color(C.muted).child(name))
       .child(div().flex_1())
       .child(div().min_w(0).truncate().text_color(f?.hot ? C.warn : C.text).child(f?.text ?? "--"));
@@ -218,7 +242,7 @@ class Edge {
   }
 }
 
-const ROLES = { top: Top, quota: Quota, edge: Edge, spaces: Spaces, units: Units, session: Session, log: Log, system: System, companion: Companion, quests: Quests, badges: Badges, boot: Boot, left: Left, standby: Standby, cost: Cost, ledger: Ledger };
+const ROLES = { top: Top, quota: Quota, edge: Edge, spaces: Spaces, units: Units, session: Session, log: Log, system: System, companion: Companion, pomodoro: Pomodoro, boot: Boot, left: Left, feed: Feed, standby: Standby, cost: Cost, ledger: Ledger };
 
 export default class GlassCmd extends View {
   init(p, cx) {

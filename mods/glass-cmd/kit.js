@@ -61,7 +61,14 @@ export const tone = (used) => (used >= 90 ? C.hot : used >= 75 ? C.warn : C.cyan
 
 /** A small Orbitron label: "CLAUDE // QUOTA". */
 export const label = (text, color = C.cyan) =>
-  div().flex_none().font_family(HEAD).text_size(9.5).font_weight(600).text_color(color).child(text);
+  div().flex_none().font_family(HEAD).text_size(10.5).font_weight(600).text_color(color).child(text);
+
+/** What a terminal says it is about (its title: for Claude Code the conversation's name), or null
+ *  when that is only a path or the program's own name. */
+export function topic(title, program) {
+  const s = String(title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, "").trim();
+  return s && s !== program && !/^[~/]|^[A-Za-z]:[\\/]|^t\d+$/.test(s) ? s : null;
+}
 
 /** Keep the element's width on view.w and re-render when it changes, so a card can fit narrow columns. */
 export function widthOf(view, id, el) {

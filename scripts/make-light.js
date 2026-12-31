@@ -10,7 +10,7 @@ const at = (f) => path.join(home, "layouts", f);
 const COLORS = {
   background: "#f7fbfdb3", border: "#0a728c4d", canvas: "#00000000", chrome: "#ffffff59",
   dim: "#547181", foreground: "#0b2230", hover: "#0a728c1a", input: "#0a728c66", muted: "#3d5c6c",
-  popover: "#f8fcfdf7", raised: "#ffffffb3", selected: "#0a728c26", surface: "#ffffff66",
+  popover: "#f8fcfdf7", raised: "#ffffffb3", selected: "#0a728c26", surface: "#ffffff",
 };
 // Node backgrounds written as hex in the dark layout.
 const NODE = { "#06101c73": "#ffffff8c", "#050c1614": "#ffffff29", "#06101c59": "#ffffff73" };

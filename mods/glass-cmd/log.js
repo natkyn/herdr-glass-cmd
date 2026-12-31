@@ -1,5 +1,5 @@
 // glass-cmd: the event log. The tracker (track.js, in the top bar) records agent
-// status changes, quests, level-ups and achievements in shared state; this shows them.
+// status changes, level-ups and finished focuses in shared state; this shows them.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { run, shared } from "herdr";
@@ -15,12 +15,25 @@ const WORD = live(() => ({
   joined: { text: "joined", color: C.muted },
   left: { text: "left", color: C.muted },
 }));
-const OWN = live(() => ({ quest: C.ok, level: C.ok, badge: C.ok }));
+const OWN = live(() => ({ focus: C.ok, level: C.ok }));
 const hm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
+/** One row per turn: a "started" right before the same agent's "finished" folds into it, as how long it took. */
+export function foldTurns(events) {
+  const gone = new Set();
+  return events.map((e, i) => {
+    if (e.kind !== "done") return e;
+    const j = events.findIndex((x, k) => k > i && x.who === e.who && x.addr === e.addr);
+    if (j < 0 || events[j].kind !== "working") return e;
+    gone.add(j);
+    return { ...e, took: Math.max(1, Math.round((e.t - events[j].t) / 60e3)) };
+  }).filter((_e, i) => !gone.has(i));
+}
+const span = (m) => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`);
 
 export class Log {
   render() {
-    const events = isDemo() ? demoLog() : Array.isArray(shared(LOG)) ? shared(LOG) : [];
+    const events = foldTurns(isDemo() ? demoLog() : Array.isArray(shared(LOG)) ? shared(LOG) : []);
     const rows = events.map((e, i) => {
       const own = OWN[e.kind];
       const w = WORD[e.kind] ?? WORD.idle;
@@ -30,12 +43,13 @@ export class Log {
       if (own) return row.child(div().flex_1().min_w(0).truncate().text_color(own).child(`★ ${e.who}`));
       return row
         .child(div().flex_1().min_w(0).truncate().child(e.who))
-        .child(div().flex_none().text_color(w.color).child(w.text));
+        .child(div().flex_none().text_color(w.color).child(e.took ? `${w.text} · ${span(e.took)}` : w.text));
     });
-    return card(v_flex().size_full().px(14).py(12).gap(6).overflow_y_scrollbar()
-      .child(h_flex().items_center().pb(2).child(label("EVENT LOG")).child(div().flex_1())
-        .child(div().text_size(10.5).text_color(C.muted).child(events.length ? `${events.length}` : "")))
+    // The heading stays put; only the rows scroll.
+    return card(v_flex().size_full().pl(14).pr(6).py(12).gap(8)
+      .child(h_flex().flex_none().items_center().pr(8).child(label("EVENT LOG")).child(div().flex_1())
+        .child(div().text_size(12).text_color(C.muted).child(events.length ? `${events.length}` : "")))
       .when(!rows.length, (e) => e.child(div().text_size(12).text_color(C.muted).child("Agent status changes show up here.")))
-      .children(rows));
+      .child(v_flex().id("cmd-log-rows").flex_1().min_h(0).gap(6).pr(8).overflow_y_scrollbar().children(rows)));
   }
 }

@@ -1,6 +1,6 @@
 # Glass Command
 
-A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corner brackets and ring gauges. It shows your Claude Code plan limits, agents and git, and has a small companion with daily quests and achievements. Tabs show as chips on a HUD strip; collapse them all and the center becomes a STANDBY radar. An inbox keeps agents that waited on you or finished while you were away until you have looked at them. What it looks like and how it behaves is in [RECIPE.md](RECIPE.md).
+A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corner brackets and ring gauges. It shows your Claude Code plan limits, agents and git, and has a small companion with a pomodoro that knows your agents. Tabs show as chips on a HUD strip; collapse them all and the center becomes a STANDBY radar. An inbox keeps agents that waited on you or finished while you were away until you have looked at them. What it looks like and how it behaves is in [RECIPE.md](RECIPE.md).
 
 ## Install
 
@@ -9,6 +9,7 @@ A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corne
    ```
    herdr-app check mods/glass-cmd
    herdr-app check mods/agent-inbox
+   herdr-app check mods/glass-toast
    herdr-app do layout.switch '{"name":"glass-cmd"}'
    ```
    For the light version, use `"glass-cmd-light"` ([preview](preview-light.png)). `ctrl-shift-l` cycles through your layouts, back to your old one too.
@@ -39,7 +40,7 @@ Herdr updates itself, but not the mods and layouts you copied in, and nothing te
    ```
 3. Herdr reloads on its own. Run `herdr-app check mods/glass-cmd` and `herdr-app check mods/agent-inbox` if something looks off.
 
-This overwrites files of the same name, so save your own edits first (or if you renamed files when installing, copy those by hand). Your level, quests, usage history and inbox live in `~/.config/herdr-app/data/` and stay.
+This overwrites files of the same name, so save your own edits first (or if you renamed files when installing, copy those by hand). Your level, pomodoro, usage history and inbox live in `~/.config/herdr-app/data/` and stay.
 
 ## Sharing a screenshot
 
@@ -65,4 +66,5 @@ node scripts/sync.js
 
 MIT (see `LICENSE`), except:
 
+- `mods/glass-toast/` is a modified copy of Herdr's built-in `toast` mod and stays under the Apache License 2.0 (`mods/glass-toast/LICENSE`). The change is described at the top of its `main.js`.
 - The fonts in `mods/glass-cmd/fonts/` (Orbitron, Share Tech Mono) are under the SIL Open Font License (the `*-OFL.txt` files beside them).

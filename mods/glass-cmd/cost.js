@@ -113,8 +113,8 @@ export class Cost {
 
   off() {
     return card(v_flex().size_full().px(14).py(11).gap(7)
-      .child(h_flex().items_center().child(label("COST // API VALUE")).child(div().flex_1()).child(div().text_size(10).text_color(C.muted).child("OFF")))
-      .child(div().text_size(11.5).line_height("16px").text_color(C.text).child("Adds up token counts from Claude Code's transcripts. Stays on this computer."))
+      .child(h_flex().items_center().child(label("COST // API VALUE")).child(div().flex_1()).child(div().text_size(12).text_color(C.muted).child("OFF")))
+      .child(div().text_size(12).line_height("16px").text_color(C.text).child("Adds up token counts from Claude Code's transcripts. Stays on this computer."))
       .child(h_flex().child(div().id("cmd-cost-on").px(10).py(3).rounded(4).border_1().border_color(C.cyan).cursor_pointer()
         .text_size(12).text_color(C.cyan).hover((s) => s.bg(ink("#22d3ee1f")))
         .tooltip("Reads time, folder, model and token counts from ~/.claude/projects. No text is kept, nothing is sent.")
@@ -131,14 +131,14 @@ export class Cost {
     const top = byProject(cellsOf(book, keys))[0];
     const note = this.error ?? (book ? null : "Reading the transcripts…");
     const inner = v_flex().size_full().px(14).py(11).gap(7)
-      .child(h_flex().items_center().child(label("COST // API VALUE")).child(div().flex_1()).child(div().text_size(10.5).text_color(C.cyan).child("LEDGER ›")));
+      .child(h_flex().items_center().child(label("COST // API VALUE")).child(div().flex_1()).child(div().text_size(12).text_color(C.cyan).child("LEDGER ›")));
     return card(inner.when(Boolean(note), (e) => e.child(div().text_size(12).text_color(this.error ? C.warn : C.muted).child(note ?? "")))
       .when(!note, (e) => e
         .child(h_flex().items_end().gap(16)
-          .child(v_flex().flex_none().child(div().text_size(10.5).text_color(C.muted).child("TODAY"))
+          .child(v_flex().flex_none().child(div().text_size(12).text_color(C.muted).child("TODAY"))
             .child(div().font_family(HEAD).text_size(21).line_height("26px").child(usd(list[6].usd))))
           .child(div().flex_1().h(38).child(bars(list, 38, Math.max(...list.map((b) => b.usd)), { wide: 20, id: "cmd-cost-bar" }))))
-        .child(h_flex().text_size(11.5).gap(6)
+        .child(h_flex().text_size(12).gap(6)
           .child(div().flex_none().text_color(C.muted).child("7 DAYS")).child(div().flex_none().child(usd(sum(cellsOf(book, keys)))))
           .child(div().flex_1())
           .when(Boolean(top), (x) => x.child(div().flex_none().text_color(C.muted).child("TOP")).child(div().min_w(0).truncate().child(top?.name ?? ""))))))
@@ -198,9 +198,9 @@ export class Ledger {
 
   tile(name, value, note) {
     return v_flex().flex_1().min_w(0).px(14).py(10).gap(3).rounded(6).bg(C.panel).border_1().border_color(C.line)
-      .child(div().text_size(11).text_color(C.muted).truncate().child(name))
+      .child(div().text_size(12).text_color(C.muted).truncate().child(name))
       .child(div().font_family(HEAD).text_size(22).line_height("27px").truncate().child(value))
-      .child(div().text_size(11).text_color(C.muted).truncate().child(note));
+      .child(div().text_size(12).text_color(C.muted).truncate().child(note));
   }
 
   button(id, text, on, act, tip = "") {
@@ -228,7 +228,7 @@ export class Ledger {
     const every = Math.max(1, Math.ceil(list.length / 6));
     return v_flex().size_full().gap(4)
       .child(h_flex().flex_1().min_h(0).gap(8)
-        .child(div().relative().w(44).h_full().flex_none().children(h ? lines.map((v) => div().absolute().right(0).top(y(v) - 7).text_size(11).line_height("14px").text_color(C.muted).child(`$${commas(v >= 1 || v === 0 ? Math.round(v) : v.toFixed(1))}`)) : []))
+        .child(div().relative().w(44).h_full().flex_none().children(h ? lines.map((v) => div().absolute().right(0).top(y(v) - 7).text_size(12).line_height("14px").text_color(C.muted).child(`$${commas(v >= 1 || v === 0 ? Math.round(v) : v.toFixed(1))}`)) : []))
         .child(div().id("ledger-plot").relative().flex_1().h_full()
           .on_size_change((s, cx) => { if (Math.abs(s.height - this.h) > 1) { this.h = s.height; cx.notify(); } })
           .children(h ? lines.map((v) => div().absolute().left(0).right(0).top(Math.min(h - 1, y(v))).h(1).bg(v ? C.cyanTrack : C.line)) : [])
@@ -238,12 +238,12 @@ export class Ledger {
         const last = i === list.length - 1, on = last || ((list.length - 1 - i) % every === 0);
         // A label is wider than its bar: it hangs over it, centered.
         return div().relative().flex_1().h(14).when(on, (e) => e.child(h_flex().absolute().top(0).left(-30).right(-30).justify_center()
-          .text_size(11).line_height("14px").text_color(last ? C.cyan : C.muted).child(last && b.keys.length === 1 ? "Today" : short(b.key))));
+          .text_size(12).line_height("14px").text_color(last ? C.cyan : C.muted).child(last && b.keys.length === 1 ? "Today" : short(b.key))));
       })));
   }
 
   head(cells) {
-    return h_flex().h(22).flex_none().items_center().gap(10).text_size(11).text_color(C.muted).border_b_1().border_color(C.line)
+    return h_flex().h(22).flex_none().items_center().gap(10).text_size(12).text_color(C.muted).border_b_1().border_color(C.line)
       .children(cells.map(([text, w]) => (w ? div().w(w).flex_none().text_right().child(text) : div().flex_1().min_w(0).child(text))));
   }
 
@@ -286,7 +286,7 @@ export class Ledger {
         .child(div().relative().flex_1().min_h(150).rounded(6).bg(C.panel).border_1().border_color(C.line)
           .child(v_flex().size_full().px(16).pt(12).pb(10).gap(8)
             .child(h_flex().flex_none().child(label(list.some((b) => b.keys.length > 1) ? "PER WEEK" : "PER DAY")).child(div().flex_1())
-              .child(div().text_size(11).text_color(C.muted).child(this.loaded || isDemo() ? "Click a bar to see only that day below" : "Reading…")))
+              .child(div().text_size(12).text_color(C.muted).child(this.loaded || isDemo() ? "Click a bar to see only that day below" : "Reading…")))
             .child(div().flex_1().min_h(0).child(this.chart(list))))
           .children(corners(C.cyan)))
         .child(h_flex().h(236).flex_none().gap(12)
@@ -307,7 +307,7 @@ export class Ledger {
                   .child(div().w(64).flex_none().text_right().text_color(C.muted).child(many(g.tokens)))
                   .child(div().w(76).flex_none().text_right().child(unpriced.includes(g) ? "no price" : usd(g.usd)))
                   .child(div().w(44).flex_none().text_right().text_color(C.muted).child(share(g.usd, total))))))))))
-        .child(h_flex().flex_none().gap(14).text_size(11).text_color(C.muted)
+        .child(h_flex().flex_none().gap(14).text_size(12).text_color(C.muted)
           .child(div().min_w(0).truncate().child("What this use would cost at API prices. Not a bill: subscriptions are not charged per use."))
           .child(div().flex_1())
           .when(Boolean(check), (e) => e.child(div().id("ledger-check").flex_none()

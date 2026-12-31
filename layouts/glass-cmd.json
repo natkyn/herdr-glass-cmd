@@ -67,6 +67,7 @@
   },
   "preview": "layouts/glass-cmd.svg",
   "titlebar": "none",
+  "toast": "glass-toast",
   "traffic_lights": [
     12,
     16
@@ -89,7 +90,7 @@
     "popover": "#0a1622f0",
     "raised": "#12263a99",
     "selected": "#22d3ee2e",
-    "surface": "#0d1b2a40"
+    "surface": "#0d1b2a"
   },
   "font": "JetBrains Mono",
   "ui_font": "Geist Mono",
@@ -395,7 +396,7 @@
               "id": "quota",
               "type": "block",
               "size": {
-                "px": 235
+                "px": 246
               },
               "content": {
                 "mod": "glass-cmd",
@@ -408,7 +409,7 @@
               "id": "cost",
               "type": "block",
               "size": {
-                "px": 112
+                "px": 118
               },
               "content": {
                 "mod": "glass-cmd",
@@ -418,52 +419,13 @@
               }
             },
             {
-              "id": "quests",
-              "type": "block",
-              "size": {
-                "px": 178
-              },
-              "content": {
-                "mod": "glass-cmd",
-                "props": {
-                  "role": "quests"
-                }
-              }
-            },
-            {
-              "id": "badges",
-              "type": "block",
-              "size": {
-                "px": 150
-              },
-              "content": {
-                "mod": "glass-cmd",
-                "props": {
-                  "role": "badges"
-                }
-              }
-            },
-            {
-              "id": "system",
-              "type": "block",
-              "size": {
-                "px": 162
-              },
-              "content": {
-                "mod": "glass-cmd",
-                "props": {
-                  "role": "system"
-                }
-              }
-            },
-            {
-              "id": "log",
+              "id": "feed",
               "type": "block",
               "min": 96,
               "content": {
                 "mod": "glass-cmd",
                 "props": {
-                  "role": "log"
+                  "role": "feed"
                 }
               }
             }

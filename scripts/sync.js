@@ -27,9 +27,10 @@ function copyFile(rel) {
 }
 
 // Start clean so files deleted in Herdr disappear here too.
-for (const dir of ["mods/glass-cmd", "mods/agent-inbox", "mods/cmd-tabs"]) fs.rmSync(path.join(repo, dir), { recursive: true, force: true });
+for (const dir of ["mods/glass-cmd", "mods/agent-inbox", "mods/glass-toast", "mods/cmd-tabs"]) fs.rmSync(path.join(repo, dir), { recursive: true, force: true });
 copyDir(path.join(home, "mods/glass-cmd"), path.join(repo, "mods/glass-cmd"));
 copyDir(path.join(home, "mods/agent-inbox"), path.join(repo, "mods/agent-inbox"));
+copyDir(path.join(home, "mods/glass-toast"), path.join(repo, "mods/glass-toast"));
 // The statusline tap only; mods/glass-usage's panel belongs to another layout.
 copyFile("mods/glass-usage/tap.js");
 copyFile("layouts/glass-cmd.json");

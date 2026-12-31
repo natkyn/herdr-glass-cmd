@@ -2,6 +2,22 @@
 
 Newest first. How to update: [README](README.md#update).
 
+## 2026-12-31 (5)
+
+- New pomodoro card. While a focus runs, finished agents are only counted; the ones waiting on you still alert. The break lists both. Command: `glass-cmd.pomodoro`. The gear on the card sets the lengths and whether the next part starts by itself.
+- Removed daily quests and achievements. NOVA and your level stay, with the XP you had.
+- New `mods/glass-toast`: copy it too, the layouts use it for notifications.
+- The event log is taller, and its heading stays put while the rows scroll.
+- Agents that need you come first in UNITS (waiting, done, working, idle), and idle ones take one line.
+- Tabs and agents show the conversation's name (the terminal's title), so several Claude Code tabs can be told apart. A name you gave a tab still wins.
+- In the event log a finished turn is one row with how long it took.
+- Small text in the panels is larger (12 px).
+- NOVA's card is slimmer. XP, streak and tokens are in its tooltip.
+- Fixed: the `STATE →` note no longer covers a card's time when its status changes.
+- Fixed: tooltips were see-through and hard to read.
+- Fixed: a long branch name no longer hides the space's name.
+- The layouts changed too: copy `layouts/` along with `mods/`.
+
 ## 2026-12-31 (4)
 
 - New cost card and ledger: what your Claude Code use would cost at API prices, per day, project and model, with a CSV copy. Off until you press **Turn on**. It goes back as far as Claude Code still has transcripts (about a month), and keeps counting from there.
