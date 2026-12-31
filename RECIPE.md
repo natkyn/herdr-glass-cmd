@@ -117,7 +117,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
 - **Layout `layouts/glass-cmd.json`:**
   - `root` column: `cmd-top` (46) and `body`.
   - `body` row:
-    - `sidebar` (280, background `#050c1614`, no border, gap 8): sheet-side `top` and `foot` on a dark `#06101cb3` strip with radius 6 (so they stay readable over a bright desktop), and `glass-cmd {role:"left", name:"NOVA"}` between them.
+    - `sidebar` (280, background `#050c1614`, no border, gap 8): sheet-side `top` and `foot` on strips of the card color `#06101c73` with radius 6 (so they stay readable over a bright desktop). The top strip is 57 px: the stock search row keeps 11 px above itself, so an 11 px empty row below centers it, and `glass-cmd {role:"left", name:"NOVA"}` between them.
     - `work` (background `#050c1614`, no border): `cmd-tabs {no_buttons:true}` (46), `glass-cmd {role:"session"}` (34), the stock `work-body` (sheet with the active tab's panes and the files/changes panel).
     - `right` (310): `quota`, `quests`, `badges`, `system`, `log`.
   - `floating`: `glass-cmd {role:"boot"}` at top center.
