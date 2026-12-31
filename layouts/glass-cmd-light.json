@@ -59,7 +59,10 @@
     16
   ],
   "window_blur": true,
-  "theme": "glass-cmd-light",
+  "theme": {
+    "light": "glass-cmd-light",
+    "dark": "glass-cmd-light"
+  },
   "colors": {
     "background": "#f7fbfdb3",
     "border": "#0a728c4d",

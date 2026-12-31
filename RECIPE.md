@@ -192,6 +192,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
 - A hidden block's mod stops running. So STANDBY's blocks are shown and hidden by the top bar, which is always on screen (a block cannot hide itself and come back). A command sent to a hidden mod (`glass-cmd.<command>`) is not received either.
 - A mod may not import from another mod's folder (`../agent-inbox/inbox.js` fails the check), and a hidden block's copy never starts. So the inbox is tracked from glass-cmd's top bar through its own copy of `inbox.js`: change `mods/agent-inbox/inbox.js`, then copy it over.
 - Never keep a color from `C` at module level: module code runs once and is shared by both layouts, so it would keep the first palette. Use `live()`.
+- Name the layout's theme for both appearances (`"theme": { "light": "glass-cmd", "dark": "glass-cmd" }`, the light layout likewise). With a single name, once someone changes Appearance in Settings Herdr saves a pair for the layout and fills the other half with its own theme (`paper` or `ink`): the terminal then gets dark text on dark glass. A pair saved earlier in `layouts/.state/<layout>.json` still wins over the file.
 - `window_blur` turns off `corners`. Keep `sheet-left-margin` in the tree: `syncStandby()` shows it while the sidebar is hidden.
 
 ## Done when

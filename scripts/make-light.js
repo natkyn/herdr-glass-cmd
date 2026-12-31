@@ -25,7 +25,7 @@ const walk = (n) => {
 };
 L.children.forEach(walk);
 Object.assign(L, {
-  title: "Glass Command Light", preview: "layouts/glass-cmd-light.svg", theme: "glass-cmd-light",
+  title: "Glass Command Light", preview: "layouts/glass-cmd-light.svg", theme: { light: "glass-cmd-light", dark: "glass-cmd-light" },
   colors: COLORS, background: { image: "mods/glass-cmd/art/grid-light.png", fit: "cover" },
 });
 fs.writeFileSync(at("glass-cmd-light.json"), JSON.stringify(L, null, 2) + "\n");

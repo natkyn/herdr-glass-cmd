@@ -2,6 +2,10 @@
 
 Newest first. How to update: [README](README.md#update).
 
+## 2026-12-31 (3)
+
+- Fixed: terminal text was unreadable (dark on dark, or light on light) after switching layouts when Settings > Appearance didn't match the layout. If you still see it after updating, Herdr has saved the old theme choice: switch to another layout, delete `~/.config/herdr-app/layouts/.state/glass-cmd.json` (and `glass-cmd-light.json`), and switch back. That also resets the sizes you dragged in that layout.
+
 ## 2026-12-31 (2)
 
 - New light version of the layout, `glass-cmd-light`. The dark one looks the same as before.
