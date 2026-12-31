@@ -1,3 +1,6 @@
+// cmd-tabs: a modified copy of Herdr's built-in "sheet-tabs" mod (Herdr, Apache License 2.0; see LICENSE here).
+// Changes from the original: props.no_buttons hides the window buttons (the glass-cmd top bar draws them),
+// and the mod's own paths and overlay name say cmd-tabs instead of sheet-tabs. sidebar.js is unchanged.
 import { View, div, svg, image, PathBuilder, Background } from "gpui-kit";
 import { Button, h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, checking, run, openOverlay, closeOverlay, props, theme, window, shared, setShared, layout, settings } from "herdr";

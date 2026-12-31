@@ -5,6 +5,7 @@ import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { focused, hc, home, appHome, readTextFile, window as appWindow } from "herdr";
 import { C, label, tone } from "./kit.js";
+import { isDemo, demoSession } from "./demo.js";
 
 const visible = () => appWindow()?.visible !== false;
 const parse = (t) => { try { return JSON.parse(t ?? "null"); } catch { return null; } };
@@ -48,7 +49,7 @@ export class Session {
   render(cx) {
     // A focus change shows the new pane at once rather than after the next tick.
     if ((focused()?.terminal ?? null) !== this.terminal && !this.busy) this.poll(cx);
-    const s = this.info;
+    const s = isDemo() ? demoSession() : this.info;
     const row = h_flex().size_full().items_center().gap(22).px(14).text_size(12)
       .bg("#22d3ee0d").border_b_1().border_color("#22d3ee26")
       .child(label("SESSION"));

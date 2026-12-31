@@ -9,7 +9,8 @@
 //   left   companion + spaces + units in one block with a scan line; boot  the boot sequence (fx.js)
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { props, spaces, agents, run, appHome, window as appWindow } from "herdr";
+import { props, run, appHome, setShared, window as appWindow } from "herdr";
+import { spaces, agents, isDemo, demoLimits, DEMO } from "./demo.js";
 import { C, HEAD, MONO, tone, label, card, corners, ring, widthOf, WINDOWS, readLimits, left, when } from "./kit.js";
 import { Spaces, Units } from "./side.js";
 import { Session } from "./session.js";
@@ -24,7 +25,9 @@ const pad2 = (n) => String(n).padStart(2, "0");
 const visible = () => appWindow()?.visible !== false;
 
 class Top {
-  init(_p, cx) {
+  init(p, cx) {
+    // Demo mode (props.demo): every part shows sample data, for a screenshot to share.
+    if (isDemo() !== (p?.demo === true)) setShared(DEMO, p?.demo === true);
     // The one progress tracker (XP, quests, badges, event log) lives with the top bar.
     this.tracker = new Tracker();
     this.tracker.start(cx);
@@ -57,7 +60,8 @@ class Top {
   }
 
   render(cx) {
-    this.tracker.observe();
+    // Demo mode shows sample agents: they must not count toward your own progress.
+    if (!isDemo()) this.tracker.observe();
     const list = agents();
     const run_ = list.filter((a) => a.status === "working").length;
     const wait = list.filter((a) => a.status === "blocked").length;
@@ -144,6 +148,7 @@ class Quota {
   }
 
   render() {
+    if (isDemo()) { const d = demoLimits(); this.data = d.data; this.burn = d.burn; }
     if (this.data && !this.data.sessions) return this.connect();
     // Two rings side by side: as big as the card allows, 96 px at most.
     const size = this.w ? Math.max(56, Math.min(96, Math.floor((this.w - 44) / 2))) : 96;

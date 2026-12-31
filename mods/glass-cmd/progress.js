@@ -3,15 +3,16 @@
 // live for its mood.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, props, shared, window as appWindow } from "herdr";
+import { props, shared, window as appWindow } from "herdr";
+import { agents, isDemo, demoProgress, demoLog } from "./demo.js";
 import { C, HEAD, label, card, widthOf } from "./kit.js";
 import { PROGRESS, LOG, BADGES, QUESTS, STAGES } from "./track.js";
 
 const visible = () => appWindow()?.visible !== false;
 const ART = "mods/glass-cmd/art";
 const FRESH_MS = 10 * 60e3;
-const snap = () => shared(PROGRESS) ?? null;
-const events = () => (Array.isArray(shared(LOG)) ? shared(LOG) : []);
+const snap = () => (isDemo() ? demoProgress() : shared(PROGRESS) ?? null);
+const events = () => (isDemo() ? demoLog() : Array.isArray(shared(LOG)) ? shared(LOG) : []);
 const k = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
 
 // ------------------------------------------------------------------ companion

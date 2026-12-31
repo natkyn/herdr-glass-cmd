@@ -1,7 +1,8 @@
 // glass-cmd left column: spaces with their git state, and the agents as a unit roster.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { spaces, agents, panes, run, exec, hc, window as appWindow } from "herdr";
+import { panes, run, exec, hc, window as appWindow } from "herdr";
+import { spaces, agents, isDemo, demoGit, demoGitAll, demoMsg } from "./demo.js";
 import { C, HEAD, label } from "./kit.js";
 
 const visible = () => appWindow()?.visible !== false;
@@ -78,7 +79,7 @@ export class Spaces {
   }
 
   row(s, i) {
-    const g = this.git.get(s.id);
+    const g = isDemo() ? demoGit(s.id) : this.git.get(s.id);
     const dot = SPACE_DOT[i % SPACE_DOT.length];
     const branch = g?.branch ?? s.branch ?? "";
     const tip = g ? `${g.folder}\nBranch ${branch}${g.ahead ? `, ${g.ahead} commit(s) not pushed` : ""}${g.behind ? `, ${g.behind} behind` : ""}${g.dirty ? `, ${g.dirty} file(s) not committed` : ", nothing to commit"}` : s.folder || s.name;
@@ -98,7 +99,7 @@ export class Spaces {
 
   /** A small radar: the sweep turns; each repo with uncommitted changes is a blip. */
   radar() {
-    const dirty = [...this.git.values()].filter((g) => g?.dirty).length;
+    const dirty = (isDemo() ? demoGitAll() : [...this.git.values()]).filter((g) => g?.dirty).length;
     const spots = [[22, 9], [8, 21], [24, 24]].slice(0, Math.min(3, dirty));
     return div().id("cmd-radar").relative().w(30).h(30).flex_none()
       .tooltip(dirty ? `${dirty} space(s) with uncommitted changes` : "Every space is committed")
@@ -168,7 +169,7 @@ export class Units {
   unit(a) {
     const st = STATE[a.status] ?? STATE.idle;
     const blocked = a.status === "blocked";
-    const msg = a.status === "working" || blocked ? this.msg.get(a.address) : null;
+    const msg = a.status === "working" || blocked ? (isDemo() ? demoMsg(a.address) : this.msg.get(a.address)) : null;
     const since = a.since ? ago(Date.now() - a.since) : "";
     const note = blocked ? `Needs you${msg ? `: ${msg}` : ""}` : msg ? `Now: ${msg}` : a.status === "working" ? "Working…" : a.status === "done" ? "Done. Take a look" : `Idle ${since}`;
     const el = div().id(`cmd-unit-${a.address}`).relative().flex_none().rounded(4).cursor_pointer()

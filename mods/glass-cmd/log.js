@@ -5,6 +5,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { run, shared } from "herdr";
 import { C, label, card } from "./kit.js";
 import { LOG } from "./track.js";
+import { isDemo, demoLog } from "./demo.js";
 
 const WORD = {
   working: { text: "started", color: C.cyan },
@@ -19,7 +20,7 @@ const hm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padS
 
 export class Log {
   render() {
-    const events = Array.isArray(shared(LOG)) ? shared(LOG) : [];
+    const events = isDemo() ? demoLog() : Array.isArray(shared(LOG)) ? shared(LOG) : [];
     const rows = events.map((e, i) => {
       const own = OWN[e.kind];
       const w = WORD[e.kind] ?? WORD.idle;

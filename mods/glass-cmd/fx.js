@@ -2,7 +2,7 @@
 // (companion, spaces, units in one block, so one scan line can sweep all three).
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, spaces } from "herdr";
+import { spaces, agents } from "./demo.js";
 import { C, HEAD, corners, card, readLimits } from "./kit.js";
 import { Companion } from "./progress.js";
 import { Spaces, Units } from "./side.js";

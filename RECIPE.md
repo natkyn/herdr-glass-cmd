@@ -56,6 +56,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
 
   A card whose status just changed lights up (bright frame and `STATE → <word>`) and fades over about 1.5 s.
 - **Narrow columns** (if someone sets other widths): below 250 px the companion stacks its figure above the words; below 230 px space rows drop the branch; on the folded rail (under 150 px) the companion is a small core with its mood dot, and spaces and units are dots. In the right column the rings shrink to as small as 56 px and the badge cells to 20 px; header notes truncate instead of overlapping.
+- **Demo mode:** with `"demo": true` in the top bar's props (`role: "top"`), every glass-cmd part shows sample data instead of yours: five spaces (web-app, api-server, mobile, docs, infra), five agents (two working, one waiting, one done, one idle), a sample session, limits, event log and progress (Lv.7, 6 of 12 badges). The tracker records nothing while it is on. `preview.png` was taken this way.
 - **Clicks:**
   - A unit card, an event log row or the alert pill → `agent.focus`.
   - A space row → `space.select`.
@@ -138,6 +139,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   | `boot` | `fx.js` | the boot box |
 
   - The other roles fade in through `fx.js` `Fade` (opacity transition, `cx.timer.after`).
+  - `demo.js` wraps `agents()` and `spaces()` and holds the sample data; the other files read agents and spaces through it, so demo mode switches everything at once.
   - `track.js` is the one progress tracker. It lives in the top bar, watches `agents()` on each render and polls git and the token ledger. It saves `data/glass-cmd/progress.json` and publishes `shared("glass-cmd.progress")` and `shared("glass-cmd.log")` for the other parts.
   - Drawing: rings and the CPU line use `window.paint_path` with `PathBuilder`. The companion is `art/core-1..4.svg` and `flame.svg` (single color, tinted), with `div` layers for the halo, eye and antenna. The radar is `art/radar.svg`, plus `art/sweep.svg` with `.spin(3000)`.
   - Animation is native only: `.loop("opacity" | "top")`, `.transition("opacity")` and `.spin`.

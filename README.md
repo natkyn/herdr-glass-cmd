@@ -20,6 +20,10 @@ A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corne
 
 You need `node` and `git` on PATH.
 
+## Sharing a screenshot
+
+Add `"demo": true` to the top bar's props in `layouts/glass-cmd.json` (the node with `"role": "top"`). Every glass-cmd panel then shows sample spaces, agents and progress instead of yours, and nothing is recorded. Remove it to go back. The terminal and tab bar still show your shown space, so open a throwaway space for the picture.
+
 ## What it runs and reads
 
 - `git status`, `git config user.email` and `git log` in the folders of your open spaces (every 30–60 s, paused while the window is hidden).
@@ -35,7 +39,9 @@ Edit the files in your Herdr home (Herdr reloads on save), then copy them here:
 node scripts/sync.js
 ```
 
-## Credits
+## License
 
-- Fonts: Orbitron and Share Tech Mono, both under the SIL Open Font License (`mods/glass-cmd/fonts/`).
-- `mods/cmd-tabs` is a copy of Herdr's built-in `sheet-tabs` with one option added.
+MIT (see `LICENSE`), except:
+
+- `mods/cmd-tabs/` is a modified copy of Herdr's built-in `sheet-tabs` mod and stays under the Apache License 2.0 (`mods/cmd-tabs/LICENSE`). The changes are listed at the top of its `main.js`.
+- The fonts in `mods/glass-cmd/fonts/` (Orbitron, Share Tech Mono) are under the SIL Open Font License (the `*-OFL.txt` files beside them).
