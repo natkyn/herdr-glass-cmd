@@ -19,6 +19,11 @@ const WORD = { working: "RUN", blocked: "WAIT", done: "DONE", idle: "IDLE" };
 const RADIUS = { working: 0.55, blocked: 0.8, done: 0.35, idle: 0.68 };
 const LOG_WORD = { working: ["started", C.cyan], blocked: ["waiting", C.hot], done: ["done", C.ok], idle: ["stopped", C.muted], joined: ["joined", C.muted], left: ["left", C.muted] };
 
+const DEMO_TABS = [
+  { program: "Claude Code", status: "working", ago: 47 * 60e3 },
+  { program: "Claude Code", status: "blocked", ago: 2 * 60e3 },
+  { program: "Codex", status: "done", ago: 6 * 60e3 },
+];
 const mins = (ms) => Math.max(0, Math.floor((Date.now() - ms) / 60000));
 const age = (ms) => { const m = mins(ms); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
 const hm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
@@ -40,7 +45,10 @@ export class Standby {
     const all = panes();
     return (space?.tabs ?? []).map((t) => {
       const lead = all.find((p) => p.tab === t.id && p.program?.agent) ?? all.find((p) => p.tab === t.id);
-      return { ...t, program: lead?.program?.name ?? "Terminal", label: t.named ? t.name : lead?.program?.name ?? `Tab ${t.index}` };
+      const tab = { ...t, program: lead?.program?.name ?? "Terminal", label: t.named ? t.name : lead?.program?.name ?? `Tab ${t.index}` };
+      // Demo mode: sample programs and states, so a screenshot shows what the chips can say.
+      const d = isDemo() ? DEMO_TABS[t.index - 1] : null;
+      return d ? { ...tab, ...d, working_since: Date.now() - d.ago, changed_at: Date.now() - d.ago } : tab;
     });
   }
 
