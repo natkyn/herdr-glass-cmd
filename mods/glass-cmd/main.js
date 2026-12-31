@@ -79,8 +79,19 @@ class Top {
       .border_1().border_color(n ? (hot ? "#fb7a8459" : "#22d3ee59") : "#22d3ee24").text_size(13)
       .hover((s) => s.bg("#22d3ee1f"))
       .tooltip(n ? `${n} unread: open the inbox` : "Inbox: nothing waiting")
-      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_click(() => openOverlay({ mod: "agent-inbox", kind: "popup", width: 400, height: 520 }))
+      .on_size_change((size, _cx) => { this.inboxSize = size; })
+      .on_mouse_down("left", (e, cx) => {
+        cx.stop_propagation();
+        // Where the button sits in the window (the press, less where in it), to hang the list under it.
+        const l = e.local_position;
+        if (l && this.inboxSize) this.inboxBox = { x: e.position.x - l.x, y: e.position.y - l.y, w: this.inboxSize.width, h: this.inboxSize.height };
+      })
+      .on_click(() => {
+        const b = this.inboxBox;
+        // Right edges lined up: the button sits near the window's right side.
+        const at = b ? { x: Math.max(8, Math.round(b.x + b.w - 400)), y: Math.round(b.y + b.h + 12) } : "pointer";
+        openOverlay({ mod: "agent-inbox", kind: "popup", width: 400, height: 520, at });
+      })
       .child(div().font_family(HEAD).text_size(10).font_weight(700).text_color(color).child("INBOX"))
       .child(div().text_color(n ? C.text : C.muted).child(String(n)));
   }

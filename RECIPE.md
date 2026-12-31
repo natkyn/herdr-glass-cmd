@@ -16,7 +16,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
    - a breathing dot and `HERDR // CMD` in Orbitron;
    - `SPACE` and the shown space's name;
    - `AGENTS` with `● n RUN` (cyan), `○ n IDLE` and `▲ n WAIT` (red when above zero);
-   - `INBOX n`: the agent-inbox's unread count (red frame when one of them waits on you, cyan when only finishes); a click opens the inbox as a popup at the pointer;
+   - `INBOX n`: the agent-inbox's unread count (red frame when one of them waits on you, cyan when only finishes); a click opens the inbox as a popup under it, right edges lined up;
    - when an agent waits on you, a red `▲ ALERT  <space> needs you · 3m →` pill whose border flashes;
    - an HH:MM clock;
    - the window buttons (minimize, maximize, close) when the OS needs them.
@@ -163,11 +163,11 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   - Files outside its folder:
     - It reads `~/.claude/sessions/<pid>.json` for the session id only (never the other files there).
     - It reads and writes under `<herdr home>/data/glass-usage/` and `<herdr home>/data/glass-cmd/`.
-- **Mod `agent-inbox`** (`place: none`; in other layouts it floats as a small window; colors from `theme()`; its own repo is herdr-agent-inbox): agents that need a look, in one list that remembers.
+- **Mod `agent-inbox`** (`place: none`; in other layouts it is pinned over the title bar; colors from `theme()`; its own repo is herdr-agent-inbox): agents that need a look, in one list that remembers.
   - An item comes in **unread** when an agent starts waiting on you (`blocked`) or finishes while you are away (`done`). A wait clears itself once the agent moves on (you answered). A finish stays unread until you open it from the inbox or mark it read, even after Herdr turns `done` into `idle` because you looked; the footer toggle `Auto-read when seen` changes that.
   - Each row: a status dot (red and pulsing for a wait, green for a finish, accent for one you marked), the pane name or title, how long ago, `Waiting on you | Finished | Marked to look at · <space> / <tab>`, and buttons `Read`, `15m`, `1h` (snooze: it comes back unread), `Unread` and `✕`. A click on the row goes to the agent (`space.select`, `tab.select`, `pane.focus`) and marks it read. A closed agent's row says `Closed`.
   - Tabs `Unread n` (waits first, then newest), `Snoozed n` and `Read` (the last 30), and `Read all`.
-  - `props.mini`: a small floating `INBOX n` window (what the palette's `Inbox: open` puts up in layouts that don't show the inbox; not in this one, which has the top bar's button). `props.compact`: the same button as a block.
+  - `props.compact`: an `INBOX n` button. In other layouts the list's `Pin to title bar` adds it as a floating block over the tab bar (in a `<name>-inbox` copy of Herdr's own layouts). This layout doesn't need it: the top bar has its own button.
   - Commands, in the palette as `Inbox: …` and for `keys.json`: `agent-inbox.next` (go to the top unread agent), `agent-inbox.mark` (put the focused pane's agent in the inbox as unread: "look at it later"), `agent-inbox.read-all`.
   - State: `shared("agent-inbox.state")` for every copy, saved to `<herdr home>/data/agent-inbox/inbox.json`; the unread count is `shared("agent-inbox.unread")` and the app badge (`setBadge`, macOS only).
 - **`mods/glass-usage/tap.js`:** the Claude Code statusline (plain Node, not a Herdr mod). After each reply it:

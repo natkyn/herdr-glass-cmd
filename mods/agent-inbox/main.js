@@ -6,15 +6,14 @@
 // "Inbox: mark the focused agent unread". A wait clears itself once the agent moves on.
 //
 // Where it shows:
-//   props.mini     a small draggable window ("INBOX n"), the default: opening the inbox from the
-//                  palette also opens this window (unless the layout already shows the inbox),
-//                  and Herdr brings it back on the next start. A click opens the list.
-//   props.compact  the same button as a block or pane in a layout.
-//   otherwise      the list (a panel, a pane, or a popup).
+//   props.compact  "INBOX n", a small button. Pinned as a floating block over the title bar
+//                  ("Pin to title bar" in the list adds it; on Herdr's own layouts it makes a copy
+//                  first, "<name>-inbox"). A click opens the list just under it.
+//   otherwise      the list (a panel, a pane, or the popup).
 // Commands (keys.json or the palette): agent-inbox.next, agent-inbox.mark, agent-inbox.read-all.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, props, layout, nextCommand, openOverlay, closeOverlay, shared, setShared, notify, window as appWindow } from "herdr";
+import { theme, props, layout, placement, appHome, readTextFile, run, nextCommand, openOverlay, closeOverlay, shared, setShared, notify, window as appWindow } from "herdr";
 import { load, track, state, unread, snoozed, read, open, next, markFocused, markRead, markUnread, snooze, dismiss, readAll, setAutoRead } from "./inbox.js";
 
 const visible = () => appWindow()?.visible !== false;
@@ -25,15 +24,30 @@ const ago = (ms) => {
 const left = (ms) => { const m = Math.max(1, Math.ceil((ms - Date.now()) / 60000)); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
 const WORD = { blocked: "Waiting on you", done: "Finished", manual: "Marked to look at" };
 const CMD_KEY = "agent-inbox.cmd";
-const LIST = { mod: "agent-inbox", kind: "popup", width: 400, height: 520 };
-// Mini windows open now (module state: shared by this mod's copies, never redrawn for).
-let minis = 0;
+const LIST_W = 400, LIST_H = 520;
+
 // The layout shows the inbox already: a list or button block, or glass-cmd's top bar (INBOX n).
-const hosted = () => {
+const hosted = (root = layout()) => {
   const has = (n) => !!n && ((n.content?.mod === "agent-inbox") || (n.content?.mod === "glass-cmd" && n.content?.props?.role === "top")
     || (n.children ?? []).some(has) || (n.floating ?? []).some(has));
-  return has(layout());
+  return has(root);
 };
+const findNode = (n, id) => (!n ? null : n.id === id ? n : (n.children ?? []).map((c) => findNode(c, id)).find(Boolean) ?? null);
+
+/** Pin "INBOX n" over the shown layout's title bar: a floating block on its tab bar ("tabs"), else
+ *  on the root, top edge, centered. Herdr's own layouts take no new blocks: copy one first. */
+async function pinToTitleBar() {
+  const name = shared("layout");
+  let shipped = false;
+  try { shipped = Object.keys(JSON.parse((await readTextFile(`${appHome()}/installed.json`)) ?? "{}")).includes(`layout:${name}`); } catch {}
+  const tree = JSON.parse(JSON.stringify(layout() ?? null));
+  if (!tree || hosted(tree)) return;
+  const host = findNode(tree, "tabs") ?? tree;
+  host.floating = [...(host.floating ?? []), { id: "agent-inbox", content: { mod: "agent-inbox", props: { compact: true } }, edge: "top", align: "center" }];
+  if (shipped) run("layout.clone", { name, as: `${name}-inbox` });
+  run("layout.set", { layout: tree });
+}
+
 // props.demo: sample items instead of yours, for a screenshot to share. Nothing is tracked or saved.
 const DEMO = () => {
   const m = 60e3, now = Date.now();
@@ -53,19 +67,14 @@ export default class Inbox extends View {
   init(p, cx) {
     const p0 = p ?? props() ?? {};
     this.compact = p0.compact === true;
-    this.mini = p0.mini === true;
     this.overlay = p0.overlay ?? null;
-    if (this.mini) minis++;
-    // Opened from the palette (an overlay list): put the mini window up too, so the inbox
-    // keeps watching after this list closes.
-    else if (this.overlay && !this.compact && !p0.demo && minis === 0 && !hosted()) {
-      openOverlay({ mod: "agent-inbox", props: { mini: true }, kind: "window", key: "agent-inbox", keep: true, frame: "none", at: "pointer" });
-    }
+    this.size = null; // the button's size, and where it was last pressed: to put the list under it
+    this.box = null;
     this.tab = "unread";
     load(cx);
-    // Snoozes run out and "12m" ages move on: once a minute is enough.
-    // Track on a timer too: a hidden copy (a folded column) gets no renders.
+    // Track on a timer too: nothing re-renders a copy that is out of sight.
     cx.timer.every(5000, (cx) => track(cx));
+    // Snoozes run out and "12m" ages move on: once a minute is enough.
     cx.timer.every(60000, (cx) => { if (visible()) cx.notify(); });
     cx.spawn(async (cx) => {
       for (;;) {
@@ -76,35 +85,18 @@ export default class Inbox extends View {
         setShared(CMD_KEY, { c, at: Date.now() });
         if (c === "next") next(cx);
         else if (c === "read-all") readAll(cx);
+        else if (c === "pin") pinToTitleBar();
         else if (c === "mark" && !markFocused(cx)) notify({ title: "Inbox", body: "The focused pane isn't an agent.", timeout: 3000 });
         cx.notify();
       }
     });
   }
 
-  async close() { if (this.mini) minis = Math.max(0, minis - 1); }
-
-  /** The mini window: drag it anywhere (Herdr keeps the spot), click to open the list. */
-  renderMini(t, s) {
-    const list = unread(s);
-    const n = list.length;
-    const waiting = list.some((i) => i.kind === "blocked");
-    const color = waiting ? t.blocked : n ? t.accent : t.muted;
-    return h_flex().id("inbox-mini").gap(8).pl(12).pr(6).py(6).items_center().cursor_pointer()
-      .bg(t.popover).rounded(8).border_1().border_color(waiting ? t.blocked : t.border)
-      .text_size(12.5).text_color(t.foreground)
-      .hover((st) => st.border_color(color))
-      .tooltip(n ? `${n} unread: open the inbox (drag to move)` : "Inbox: nothing waiting (drag to move)")
-      .on_click(() => openOverlay(LIST))
-      .child(div().w(8).h(8).rounded_full().bg(color)
-        .when(waiting, (d) => d.loop("opacity", { from: 0.35, to: 1, period: 900 })))
-      .child(div().text_color(n ? t.foreground : t.muted).child(n ? `INBOX ${n}` : "INBOX"))
-      .child(div().id("inbox-mini-close").px(5).rounded(4).text_size(11).text_color(t.dim)
-        .hover((st) => st.bg(t.hover).text_color(t.foreground))
-        .tooltip("Hide (Ctrl+Shift+P · Inbox brings it back)")
-        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-        .on_click(() => closeOverlay(this.overlay))
-        .child("✕"));
+  /** The list as a popup just under the button, or at the pointer before the button knows its place. */
+  openList() {
+    const b = this.box;
+    const at = b ? { x: Math.max(8, Math.round(b.x + b.w / 2 - LIST_W / 2)), y: Math.round(b.y + b.h + 10) } : "pointer";
+    openOverlay({ mod: "agent-inbox", kind: "popup", width: LIST_W, height: LIST_H, at });
   }
 
   button(id, text, tip, act, t, strong = false) {
@@ -159,16 +151,23 @@ export default class Inbox extends View {
     const n = list.length;
     const waiting = list.some((i) => i.kind === "blocked");
     const color = waiting ? t.blocked : n ? t.accent : t.muted;
-    return h_flex().id("inbox-compact").size_full().items_center().justify_center()
-      .child(h_flex().id("inbox-pill").gap(6).px(10).py(4).rounded(5).cursor_pointer().items_center()
-        .border_1().border_color(n ? color : t.border).text_size(12).text_color(color)
-        .hover((s) => s.bg(t.hover))
-        .tooltip(n ? `${n} unread: open the inbox` : "Inbox: nothing waiting")
-        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-        .on_click(() => openOverlay(LIST))
-        .child(div().w(7).h(7).rounded_full().bg(color)
-          .when(waiting, (d) => d.loop("opacity", { from: 0.35, to: 1, period: 900 })))
-        .child(div().child(n ? `INBOX ${n}` : "INBOX")));
+    // Floating, Herdr draws the frame: the button is only its content.
+    const floating = placement() != null;
+    const pill = h_flex().id("inbox-pill").gap(7).items_center().cursor_pointer().text_size(12).text_color(n ? t.foreground : t.muted)
+      .when(floating, (e) => e.px(6).h(20))
+      .when(!floating, (e) => e.px(10).py(4).rounded(5).border_1().border_color(n ? color : t.border).hover((st) => st.bg(t.hover)))
+      .tooltip(n ? `${n} unread: open the inbox` : "Inbox: nothing waiting")
+      .on_size_change((size, _cx) => { this.size = size; })
+      .on_mouse_down("left", (e, _cx) => {
+        // Where the button sits in the window: the press, less where in the button it landed.
+        const l = e.local_position;
+        if (l && this.size) this.box = { x: e.position.x - l.x, y: e.position.y - l.y, w: this.size.width, h: this.size.height };
+      })
+      .on_click(() => this.openList())
+      .child(div().w(7).h(7).rounded_full().bg(color)
+        .when(waiting, (d) => d.loop("opacity", { from: 0.35, to: 1, period: 900 })))
+      .child(div().child(n ? `INBOX ${n}` : "INBOX"));
+    return floating ? pill : h_flex().id("inbox-compact").size_full().items_center().justify_center().child(pill);
   }
 
   render(cx) {
@@ -177,7 +176,6 @@ export default class Inbox extends View {
     const t = theme();
     this.compact = p.compact === true;
     const s = p.demo ? DEMO() : state();
-    if (this.mini) return this.renderMini(t, s);
     if (this.compact) return this.renderCompact(t, s);
     const lists = { unread: unread(s), snoozed: snoozed(s), read: read(s) };
     const list = lists[this.tab];
@@ -190,6 +188,12 @@ export default class Inbox extends View {
         .child(div().flex_1())
         .when(this.tab === "unread" && lists.unread.length > 0, (e) => e
           .child(this.button("read-all", "Read all", "Mark everything read", (cx) => readAll(cx), t))))
+      // Not on this layout's title bar yet: offer to pin it there.
+      .when(!p.demo && !hosted(), (e) => e
+        .child(h_flex().flex_none().gap(8).px(12).py(8).items_center().bg(t.raised).border_b_1().border_color(t.border)
+          .child(div().flex_1().min_w(0).text_size(11.5).text_color(t.muted).child("Keep INBOX on this layout's title bar, so it watches all the time."))
+          .child(this.button("pin", "Pin to title bar", "Adds INBOX n over the title bar (on Herdr's own layouts: in a copy, \"<name>-inbox\")",
+            () => { pinToTitleBar(); if (this.overlay) closeOverlay(this.overlay); }, t, true))))
       .child(v_flex().id("inbox-list").flex_1().min_h(0).overflow_y_scroll()
         .when(list.length === 0, (e) => e.child(div().p(16).text_size(12.5).text_color(t.muted).child(empty)))
         .children(list.map((i) => this.row(i, t))))
