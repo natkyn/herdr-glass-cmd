@@ -17,8 +17,8 @@ function ago(ms) {
 /** Narrow (the folded rail): only marks, no words. */
 function sized(view, el) {
   return el.on_size_change((size, cx) => {
-    const narrow = size.width < 150;
-    if (narrow !== view.narrow) { view.narrow = narrow; cx.notify(); }
+    const narrow = size.width < 150, tight = size.width < 230;
+    if (narrow !== view.narrow || tight !== view.tight) { view.narrow = narrow; view.tight = tight; cx.notify(); }
   });
 }
 
@@ -91,7 +91,7 @@ export class Spaces {
     if (this.narrow) return el.justify_center().px(0);
     return el
       .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(s.active ? C.text : C.muted).child(s.name))
-      .child(div().flex_none().text_size(11).text_color(C.muted).child(branch))
+      .when(!this.tight, (e) => e.child(div().flex_none().text_size(11).text_color(C.muted).child(branch)))
       .child(div().w(26).flex_none().text_right().text_size(11).text_color(C.warn).child(g?.ahead ? `↑${g.ahead}` : ""))
       .child(div().w(26).flex_none().text_right().text_size(11).text_color(C.cyan).child(g?.dirty ? `●${g.dirty}` : ""));
   }
@@ -118,7 +118,7 @@ export class Spaces {
     // The heading stays put; only the rows scroll.
     return sized(this, v_flex().size_full().px(8).pt(8).pb(6).gap(2)
       .when(!this.narrow, (e) => e.child(head))
-      .child(v_flex().id("cmd-space-rows").flex_1().min_h(0).gap(2).pr(8).overflow_y_scrollbar()
+      .child(v_flex().id("cmd-space-rows").flex_1().min_h(0).gap(2).when(!this.narrow, (e) => e.pr(8)).overflow_y_scrollbar()
         .children(list.map((s, i) => this.row(s, i)))));
   }
 }
@@ -215,7 +215,7 @@ export class Units {
     // The heading stays put; only the cards scroll.
     return sized(this, v_flex().size_full().px(8).pt(10).pb(8).gap(8)
       .when(!this.narrow, (e) => e.child(head))
-      .child(v_flex().id("cmd-unit-cards").flex_1().min_h(0).gap(8).pr(8).overflow_y_scrollbar()
+      .child(v_flex().id("cmd-unit-cards").flex_1().min_h(0).gap(8).when(!this.narrow, (e) => e.pr(8)).overflow_y_scrollbar()
         .when(!list.length && !this.narrow, (e) => e.child(div().px(8).text_size(12).text_color(C.muted).child("No agents.")))
         .children(list.map((a) => this.unit(a)))));
   }

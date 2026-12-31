@@ -55,6 +55,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
   - Idle is muted: `Idle 1h 12m`.
 
   A card whose status just changed lights up (bright frame and `STATE → <word>`) and fades over about 1.5 s.
+- **Narrow columns** (if someone sets other widths): below 250 px the companion stacks its figure above the words; below 230 px space rows drop the branch; on the folded rail (under 150 px) the companion is a small core with its mood dot, and spaces and units are dots. In the right column the rings shrink to as small as 56 px and the badge cells to 20 px; header notes truncate instead of overlapping.
 - **Clicks:**
   - A unit card, an event log row or the alert pill → `agent.focus`.
   - A space row → `space.select`.

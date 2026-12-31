@@ -25,6 +25,13 @@ export const tone = (used) => (used >= 90 ? C.hot : used >= 75 ? C.warn : C.cyan
 export const label = (text, color = C.cyan) =>
   div().flex_none().font_family(HEAD).text_size(9.5).font_weight(600).text_color(color).child(text);
 
+/** Keep the element's width on view.w and re-render when it changes, so a card can fit narrow columns. */
+export function widthOf(view, id, el) {
+  return el.id(id).on_size_change((size, cx) => {
+    if (Math.abs(size.width - (view.w ?? 0)) > 1) { view.w = size.width; cx.notify(); }
+  });
+}
+
 /** The four L-shaped HUD brackets over a card's corners. Never clip a card that has them. */
 export function corners(color = C.cyan, size = 12) {
   const b = (pos) => {

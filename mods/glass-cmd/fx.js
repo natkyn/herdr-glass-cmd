@@ -87,10 +87,12 @@ export class Left {
       .child(div().h(2).bg("#22d3ee73"))
       .child(div().h(14).bg("#22d3ee0a")) : null;
     return div().id("fx-left").relative().size_full().overflow_hidden()
-      .on_size_change((size, cx) => { if (Math.abs(size.height - this.h) > 1) { this.h = size.height; cx.notify(); } })
+      .on_size_change((size, cx) => {
+        if (Math.abs(size.height - this.h) > 1 || Math.abs(size.width - (this.w ?? 0)) > 1) { this.h = size.height; this.w = size.width; cx.notify(); }
+      })
       .when(Boolean(scan), (e) => e.child(scan))
       .child(v_flex().size_full().gap(10)
-        .child(div().h(250).flex_none().child(this.companion.render(cx)))
+        .child(div().h(this.w && this.w < 150 ? 64 : this.w && this.w < 250 ? 296 : 250).flex_none().child(this.companion.render(cx, this.w ?? 0)))
         // Spaces as tall as their rows (up to 6), units take the rest.
         .child(div().h(Math.min(6, Math.max(1, spaces().length)) * 36 + 58).flex_none().child(card(this.spaces.render(cx))))
         .child(div().flex_1().min_h(0).child(card(this.units.render(cx)))));

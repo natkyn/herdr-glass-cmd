@@ -10,7 +10,7 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { props, spaces, agents, run, appHome, window as appWindow } from "herdr";
-import { C, HEAD, MONO, tone, label, card, corners, ring, WINDOWS, readLimits, left, when } from "./kit.js";
+import { C, HEAD, MONO, tone, label, card, corners, ring, widthOf, WINDOWS, readLimits, left, when } from "./kit.js";
 import { Spaces, Units } from "./side.js";
 import { Session } from "./session.js";
 import { Log } from "./log.js";
@@ -111,19 +111,19 @@ class Quota {
     });
   }
 
-  gauge(w) {
+  gauge(w, size = 96) {
     const v = this.data?.windows?.[w.key];
     const remain = v ? left(v.resets) : null;
     const live = Boolean(v && remain);
     const used = live ? v.used : 0;
     const tip = v ? (live ? `${w.long}: ${Math.round(v.used)}% used, resets ${when(v.resets)}` : `${w.long}: reset ${when(v.resets)}, waiting for the next reply`) : `${w.long}: no data yet. It shows after Claude Code replies once`;
     return v_flex().id(`cmd-ring-${w.key}`).items_center().gap(6).tooltip(tip)
-      .child(div().relative().size(96)
-        .child(ring(used, 96, tone(used)))
-        .child(v_flex().absolute().top(0).left(0).size(96).items_center().justify_center()
-          .child(div().font_family(HEAD).text_size(18).text_color(live ? tone(used) : C.muted).child(live ? `${Math.round(used)}%` : "--"))
-          .child(div().text_size(10).text_color(C.muted).child(w.label))))
-      .child(div().text_size(11).text_color(C.muted).child(live ? `↻ ${remain}` : v ? "↻ reset" : "↻ --"));
+      .child(div().relative().size(size)
+        .child(ring(used, size, tone(used)))
+        .child(v_flex().absolute().top(0).left(0).size(size).items_center().justify_center()
+          .child(div().font_family(HEAD).text_size(size >= 80 ? 18 : 14).text_color(live ? tone(used) : C.muted).child(live ? `${Math.round(used)}%` : "--"))
+          .child(div().text_size(10).text_color(C.muted).min_w(0).truncate().child(w.label))))
+      .child(div().text_size(11).text_color(C.muted).min_w(0).truncate().child(live ? `↻ ${remain}` : v ? "↻ reset" : "↻ --"));
   }
 
   /** Nothing has reported yet: how to connect Claude Code's statusline to tap.js. */
@@ -131,8 +131,8 @@ class Quota {
     const tap = `${appHome().replace(/\\/g, "/")}/mods/glass-usage/tap.js`;
     const setting = `"statusLine": { "type": "command", "command": "node \\"${tap}\\"" }`;
     return card(v_flex().size_full().px(14).py(12).gap(9)
-      .child(h_flex().items_center().child(label("CLAUDE // QUOTA")).child(div().flex_1())
-        .child(div().text_size(10).text_color(C.warn).child("NOT CONNECTED")))
+      .child(h_flex().items_center().gap(8).child(label("CLAUDE // QUOTA")).child(div().flex_1())
+        .child(div().text_size(10).text_color(C.warn).min_w(0).truncate().child("NOT CONNECTED")))
       .child(div().text_size(12).line_height("17px").text_color(C.text)
         .child("Add this statusLine to ~/.claude/settings.json, then send Claude Code a message."))
       .child(div().id("cmd-connect-copy").px(10).py(6).rounded(4).border_1().border_color(C.cyan).cursor_pointer()
@@ -145,13 +145,15 @@ class Quota {
 
   render() {
     if (this.data && !this.data.sessions) return this.connect();
-    return card(v_flex().size_full().px(14).pt(12).pb(12).gap(10)
-      .child(h_flex().items_center().child(label("CLAUDE // QUOTA")).child(div().flex_1())
-        .child(div().text_size(10).text_color(C.muted).child(this.data && Object.keys(this.data.windows).length ? "LIVE" : "STANDBY")))
-      .child(h_flex().flex_1().items_center().justify_around().children(WINDOWS.map((w) => this.gauge(w))))
+    // Two rings side by side: as big as the card allows, 96 px at most.
+    const size = this.w ? Math.max(56, Math.min(96, Math.floor((this.w - 44) / 2))) : 96;
+    return widthOf(this, "cmd-quota", card(v_flex().size_full().px(14).pt(12).pb(12).gap(10)
+      .child(h_flex().items_center().gap(8).child(label("CLAUDE // QUOTA")).child(div().flex_1())
+        .child(div().text_size(10).text_color(C.muted).min_w(0).truncate().child(this.data && Object.keys(this.data.windows).length ? "LIVE" : "STANDBY")))
+      .child(h_flex().flex_1().items_center().justify_around().children(WINDOWS.map((w) => this.gauge(w, size))))
       .child(div().h(1).bg(C.line))
       .child(this.burnRow("5H BURN", this.burn?.five))
-      .child(this.burnRow("WEEK FORECAST", this.burn?.week)));
+      .child(this.burnRow("WEEK FORECAST", this.burn?.week))));
   }
 
   burnRow(name, f) {
