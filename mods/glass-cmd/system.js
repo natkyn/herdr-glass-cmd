@@ -3,7 +3,7 @@
 import { div, PathBuilder } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { exec, appHome, window as appWindow } from "herdr";
-import { C, label, card, tone } from "./kit.js";
+import { C, label, card, tone, ink } from "./kit.js";
 
 const visible = () => appWindow()?.visible !== false;
 const SEGS = 20;
@@ -67,7 +67,7 @@ export class System {
     pts.forEach((v, i) => { if (i) { line = line.line_to(x0 + step * i, y(v)); area = area.line_to(x0 + step * i, y(v)); } });
     area = area.line_to(w, h).close();
     return box
-      .child(paint(area.build(), "#22d3ee1f").absolute().top(0).left(0).w(w).h(h))
+      .child(paint(area.build(), ink("#22d3ee1f")).absolute().top(0).left(0).w(w).h(h))
       .child(paint(line.build(), C.cyan).absolute().top(0).left(0).w(w).h(h));
   }
 

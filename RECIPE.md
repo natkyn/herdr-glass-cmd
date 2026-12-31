@@ -10,6 +10,8 @@ The window has 10 px padding and 10 px gaps, `window_blur` on, and `mods/glass-c
 
 The palette is: panel `#06101c73`, hairline `#22d3ee38`, accent cyan `#22d3ee`, text `#f4fbff`, muted `#b7d3e0`, warning `#fbbf24`, alert `#fb7a84`, good `#4ade80`. A gauge or bar is cyan below 75%, amber from 75% and red from 90%.
 
+**Light version** (`layouts/glass-cmd-light.json`, theme `glass-cmd-light`, ![light](preview-light.png)): the same layout and panels in ice glass. The root image is `art/grid-light.png`: the same grid in `#0a728c` on `#deecf2` at 88%, opaque enough to stay light over a dark desktop. Panel `#ffffff8c`, hairline `#0a728c47`, accent `#0a728c`, text `#0b2230`, muted `#3d5c6c`, warning `#9a5200`, alert `#c22537`, good `#14743a`.
+
 Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left and center columns themselves have no frame, only a faint `#050c1614` tint, so there is one layer of cards and not cards inside frames.
 
 1. **Top bar** (46 px, full width, draggable). It holds:
@@ -136,6 +138,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
     - `right` (310): `quota`, `quests`, `badges`, `system`, `log`.
   - `floating`: `glass-cmd {role:"boot"}` at top center.
   - Theme `themes/glass-cmd.json`.
+- **Layout `layouts/glass-cmd-light.json`:** built from the dark one by `scripts/make-light.js` (same tree; other `theme`, `colors`, root image and hex node backgrounds). Change the dark layout, then run the script; don't edit the light file.
 - **Mod `glass-cmd`** (`place: none`). It is one View, and `props.role` picks the part:
 
   | Role | File | Shows |
@@ -153,6 +156,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
 
   - The other roles fade in through `fx.js` `Fade` (opacity transition, `cx.timer.after`).
   - `demo.js` wraps `agents()` and `spaces()` and holds the sample data; the other files read agents and spaces through it, so demo mode switches everything at once.
+  - `kit.js` holds both palettes. Every copy calls `setSkin()` first in `render`: a dark `theme().foreground` means the light palette. All copies together read the theme at most twice a second: reading it on every render cost about 3% of a core. `C.<name>` reads the current palette, `ink("#22d3ee1f")` turns a dark-palette literal into its light counterpart with the same alpha, and `live(() => ({…}))` wraps color tables kept at module level.
   - `open.js` collapses and expands the shown space's tabs and has `syncStandby()`, which the top bar calls on every render to show and hide `session`, `sheet`, `standby`, `standby-strip` and `sheet-left-margin` (`layout.show`/`layout.hide`, only when a node is wrong). The top bar also takes the commands `glass-cmd.collapse` and `glass-cmd.expand`.
   - `inbox.js` is an exact copy of `mods/agent-inbox/inbox.js` (a mod may not import from another mod's folder). The top bar calls its `track()` on each render and every 5 s, so the inbox is kept even when its panel is not on screen.
   - `track.js` is the one progress tracker. It lives in the top bar, watches `agents()` on each render and polls git and the token ledger. It saves `data/glass-cmd/progress.json` and publishes `shared("glass-cmd.progress")` and `shared("glass-cmd.log")` for the other parts.
@@ -187,6 +191,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
 - The Session strip finds the session through the focused terminal's foreground pid. It shows nothing for other agents.
 - A hidden block's mod stops running. So STANDBY's blocks are shown and hidden by the top bar, which is always on screen (a block cannot hide itself and come back). A command sent to a hidden mod (`glass-cmd.<command>`) is not received either.
 - A mod may not import from another mod's folder (`../agent-inbox/inbox.js` fails the check), and a hidden block's copy never starts. So the inbox is tracked from glass-cmd's top bar through its own copy of `inbox.js`: change `mods/agent-inbox/inbox.js`, then copy it over.
+- Never keep a color from `C` at module level: module code runs once and is shared by both layouts, so it would keep the first palette. Use `live()`.
 - `window_blur` turns off `corners`. Keep `sheet-left-margin` in the tree: `syncStandby()` shows it while the sidebar is hidden.
 
 ## Done when
@@ -195,6 +200,7 @@ Every glass panel has four L-shaped cyan corner brackets (12 px, 2 px). The left
 - Opening the layout shows the boot box, with seven lines then hidden, and the panels fade in.
 - With no statusline set, the quota card shows `NOT CONNECTED`. After pasting the copied setting and one Claude Code reply, the rings show the 5H and WEEK percentages that Claude Code's `/usage` shows.
 - The SESSION strip shows the focused Claude Code session's lines, time, cost and CTX, and follows focus within 5 s.
+- `layout.switch {"name":"glass-cmd-light"}` shows the light version, with no light text left on light glass in the panels, STANDBY, the alert and the inbox; switching back shows the dark one unchanged.
 - The tab strip lists every tab and switches on click; `⇈` shows STANDBY with a chip and a radar dot per tab; a chip there shows that tab with the strip back, and `Expand all` restores every tab.
 - An agent waiting on you turns its unit card red, puts `▲ ALERT` in the top bar and makes NOVA WORRIED after a minute. Clicking the alert focuses that agent.
 - When an agent finishes a turn, the event log adds `finished`, and `Finish 3 agent turns` advances. The third turn adds `★ Quest done` and XP.

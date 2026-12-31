@@ -1,13 +1,13 @@
 // glass-cmd: shared look and parts. Palette, fonts, HUD corner brackets, glass cards,
 // ring gauges, and the Claude plan limits saved by glass-usage/tap.js.
 import { div, PathBuilder } from "gpui-kit";
-import { appHome, readTextFile } from "herdr";
+import { appHome, readTextFile, theme } from "herdr";
 import * as fs from "fs/promises";
 
 export const HEAD = "Orbitron"; // headings and big numbers (fonts/, OFL)
 export const MONO = "Share Tech Mono"; // labels and data (fonts/, OFL)
 
-export const C = {
+const DARK = {
   panel: "#06101c73",
   line: "#22d3ee38",
   cyan: "#22d3ee",
@@ -17,6 +17,44 @@ export const C = {
   warn: "#fbbf24",
   hot: "#fb7a84",
   ok: "#4ade80",
+};
+const LIGHT = {
+  panel: "#ffffff8c",
+  line: "#0a728c47",
+  cyan: "#0a728c",
+  cyanTrack: "#0a728c26",
+  text: "#0b2230",
+  muted: "#3d5c6c",
+  warn: "#9a5200",
+  hot: "#c22537",
+  ok: "#14743a",
+};
+// The dark literals the panels use (without alpha) and their light counterparts.
+const INK = {
+  "22d3ee": "0a728c", "a5f3fc": "0a728c", "fb7a84": "c22537", "ffb3b9": "a01c2c", "ffc7cc": "a01c2c",
+  "4ade80": "14743a", "86efac": "14743a", "9cc0d0": "3d5c6c", "06101c": "ffffff", "0e2838": "d5ecf3",
+  "fbbf24": "c77700", "38bdf8": "0369a1", "c084fc": "8b3fd9", "f472b6": "c82a7e", "a3e635": "5a8a00",
+};
+
+let light = false, checkedAt = 0;
+/** The palette for the shown theme: read C.cyan while rendering, never keep it at module level. */
+export const C = { ...DARK };
+/** Light or dark, from the shown theme's text color. Every glass-cmd copy calls this first in render;
+ *  reading the theme costs, so all copies together do it at most twice a second (`now`: at once). */
+export function setSkin(now = false) {
+  if (!now && Date.now() - checkedAt < 500) return;
+  checkedAt = Date.now();
+  const n = parseInt(String(theme()?.foreground ?? "").slice(1, 7), 16);
+  if (Number.isNaN(n)) return;
+  const is = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 128;
+  if (is !== light) { light = is; Object.assign(C, light ? LIGHT : DARK); }
+}
+/** A dark-palette color as this theme draws it (alpha kept). */
+export const ink = (hex) => (light && INK[hex.slice(1, 7)] ? `#${INK[hex.slice(1, 7)]}${hex.slice(7)}` : hex);
+/** A table of colors that follows the theme: built once per palette. */
+export const live = (make) => {
+  let of = null, table = null;
+  return new Proxy({}, { get: (_t, k) => { if (of !== light) { of = light; table = make(); } return table[k]; } });
 };
 
 export const tone = (used) => (used >= 90 ? C.hot : used >= 75 ? C.warn : C.cyan);

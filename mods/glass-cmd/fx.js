@@ -3,7 +3,7 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { spaces, agents } from "./demo.js";
-import { C, HEAD, corners, card, readLimits } from "./kit.js";
+import { C, HEAD, corners, card, readLimits, ink } from "./kit.js";
 import { Companion } from "./progress.js";
 import { Spaces, Units } from "./side.js";
 
@@ -62,7 +62,7 @@ export class Boot {
       .text_color(l.head ? C.cyan : l.ok ? C.ok : l.warn ? C.warn : C.text)
       .child(l.key ? h_flex().gap(10).items_center()
         .child(div().w(120).flex_none().child(l.key))
-        .child(div().flex_1().h(1).border_b_1().border_dashed().border_color("#22d3ee59"))
+        .child(div().flex_1().h(1).border_b_1().border_dashed().border_color(ink("#22d3ee59")))
         .child(div().flex_none().child(l.value)) : div().child(l.text)));
     return div().relative().w(460).px(26).py(20).children(corners(C.cyan, 12)).child(v_flex().children(rows));
   }
@@ -83,9 +83,9 @@ export class Left {
     const scan = this.h > 0 ? div().absolute().left(0).top(0).w_full().h(30)
       // A loop goes there and back; it takes no negative "from" (it would not move at all).
       .loop("top", { from: 0, to: Math.max(0, this.h - 30), period: 12000 })
-      .child(div().h(14).bg("#22d3ee0a"))
-      .child(div().h(2).bg("#22d3ee73"))
-      .child(div().h(14).bg("#22d3ee0a")) : null;
+      .child(div().h(14).bg(ink("#22d3ee0a")))
+      .child(div().h(2).bg(ink("#22d3ee73")))
+      .child(div().h(14).bg(ink("#22d3ee0a"))) : null;
     return div().id("fx-left").relative().size_full().overflow_hidden()
       .on_size_change((size, cx) => {
         if (Math.abs(size.height - this.h) > 1 || Math.abs(size.width - (this.w ?? 0)) > 1) { this.h = size.height; this.w = size.width; cx.notify(); }

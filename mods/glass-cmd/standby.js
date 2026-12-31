@@ -6,18 +6,18 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { spaces as liveSpaces, panes, run, shared, layout, openOverlay, window as appWindow } from "herdr";
-import { C, HEAD, MONO, label, corners, readLimits, WINDOWS, tone } from "./kit.js";
+import { C, HEAD, MONO, label, corners, readLimits, WINDOWS, tone, ink, live } from "./kit.js";
 import { agents, isDemo, demoLimits, demoLog } from "./demo.js";
 import { LOG } from "./track.js";
 import { collapseAll, expandAll } from "./open.js";
 
 const visible = () => appWindow()?.visible !== false;
 const ART = "mods/glass-cmd/art";
-const COLOR = { working: C.cyan, blocked: C.hot, done: C.ok, idle: C.muted };
+const COLOR = live(() => ({ working: C.cyan, blocked: C.hot, done: C.ok, idle: C.muted }));
 const WORD = { working: "RUN", blocked: "WAIT", done: "DONE", idle: "IDLE" };
 // How far out a tab sits on the radar, by status (share of the inner disc).
 const RADIUS = { working: 0.55, blocked: 0.8, done: 0.35, idle: 0.68 };
-const LOG_WORD = { working: ["started", C.cyan], blocked: ["waiting", C.hot], done: ["done", C.ok], idle: ["stopped", C.muted], joined: ["joined", C.muted], left: ["left", C.muted] };
+const LOG_WORD = live(() => ({ working: ["started", C.cyan], blocked: ["waiting", C.hot], done: ["done", C.ok], idle: ["stopped", C.muted], joined: ["joined", C.muted], left: ["left", C.muted] }));
 
 const DEMO_TABS = [
   { program: "Claude Code", status: "working", ago: 47 * 60e3 },
@@ -61,8 +61,8 @@ export class Standby {
     const slim = !this.strip && this.w > 0 && this.w < 420;
     return h_flex().id(`standby-chip-${t.id}`).relative().h(this.strip ? 40 : slim ? 32 : 44).px(slim ? 10 : 14).gap(slim ? 8 : 10).min_w(0).items_center().cursor_pointer()
       .when(!slim, (e) => e.flex_none()).when(slim, (e) => e.w_full())
-      .bg(isOpen ? "#0e2838eb" : "#06101cd1").border_1().border_color(blocked ? C.hot : isOpen ? C.cyan : "#22d3ee4d").rounded(4)
-      .hover((s) => s.bg("#0e2838eb").border_color(C.cyan))
+      .bg(isOpen ? ink("#0e2838eb") : ink("#06101cd1")).border_1().border_color(blocked ? C.hot : isOpen ? C.cyan : ink("#22d3ee4d")).rounded(4)
+      .hover((s) => s.bg(ink("#0e2838eb")).border_color(C.cyan))
       .tooltip(isOpen ? "Collapse all tabs" : `Show ${t.label}`)
       .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); if (this.strip && e.click_count === 2) run("tab.rename", { id: t.id }); })
       .on_mouse_down("right", (_e, cx) => {
@@ -75,9 +75,9 @@ export class Standby {
         .when(st === "working" || blocked, (d) => d.loop("opacity", { from: 0.3, to: 1, period: blocked ? 800 : 1400 })))
       .child(v_flex().min_w(0).flex_1().max_w(190)
         .child(div().truncate().text_size(13).text_color(C.text).child(t.label))
-        .when(!slim, (e) => e.child(div().truncate().text_size(10.5).text_color(blocked ? "#ffb3b9" : C.muted)
+        .when(!slim, (e) => e.child(div().truncate().text_size(10.5).text_color(blocked ? ink("#ffb3b9") : C.muted)
           .child(`${t.program} · ${note}${since ? ` · ${age(since)}` : ""}`))))
-      .child(div().flex_none().px(5).py(1).border_1().border_color("#22d3ee59").text_size(10).text_color(C.cyan).child(isOpen ? "▴" : this.strip ? "›" : "▾"))
+      .child(div().flex_none().px(5).py(1).border_1().border_color(ink("#22d3ee59")).text_size(10).text_color(C.cyan).child(isOpen ? "▴" : this.strip ? "›" : "▾"))
       .when(blocked, (e) => e.child(div().absolute().top(0).left(0).size_full().rounded(4).border_1().border_color(C.hot)
         .loop("opacity", { from: 0.1, to: 1, period: 800 })));
   }
@@ -98,14 +98,14 @@ export class Standby {
         .when(st !== "idle", (e) => e.child(div().absolute().left(x - 9).top(y - 9).w(18).h(18).rounded_full().border_1().border_color(COLOR[st])
           .loop("opacity", { from: 0.1, to: 1, period: st === "blocked" ? 700 : 1600 })))
         .child(div().absolute().top(y - 8).when(right, (d) => d.left(x + 14)).when(!right, (d) => d.right(size - x + 14))
-          .text_size(12).text_color(st === "blocked" ? "#ffb3b9" : st === "done" ? "#86efac" : C.text).child(text));
+          .text_size(12).text_color(st === "blocked" ? ink("#ffb3b9") : st === "done" ? ink("#86efac") : C.text).child(text));
     });
     const hex = Math.round(48 * Math.max(0.8, k * 1.1));
     return div().relative().flex_none().size(size)
       .child(art("standby-dial"))
       .child(art("standby-ring1"))
       .child(art("standby-ring2"))
-      .child(art("standby-sweep", "#22d3ee99").spin(4000))
+      .child(art("standby-sweep", ink("#22d3ee99")).spin(4000))
       .children(blips)
       .child(div().absolute().left(mid - hex / 2).top(mid - hex / 2).size(hex).flex().items_center().justify_center()
         .child(svg(`${ART}/hex.svg`).absolute().left(0).top(0).size(hex).text_color(C.cyan))
@@ -167,8 +167,8 @@ export class Standby {
   /** A small button on the strip: an icon, and its label when there is room. */
   tool(id, icon, text, tip, action, on = false) {
     return h_flex().id(id).h(30).px(9).gap(6).flex_none().items_center().rounded(4).cursor_pointer()
-      .border_1().border_color(on ? C.cyan : "#22d3ee33").bg(on ? "#22d3ee1f" : "#00000000")
-      .text_size(12).text_color(on ? C.text : C.muted).hover((s) => s.bg("#22d3ee1f").text_color(C.text))
+      .border_1().border_color(on ? C.cyan : ink("#22d3ee33")).bg(on ? ink("#22d3ee1f") : ink("#00000000"))
+      .text_size(12).text_color(on ? C.text : C.muted).hover((s) => s.bg(ink("#22d3ee1f")).text_color(C.text))
       .tooltip(tip).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click(action)
       .child(svg(icon).size(14)).when(Boolean(text), (e) => e.child(text));
   }
@@ -192,7 +192,7 @@ export class Standby {
     const wide = this.w === 0 || this.w > 260 + tabs.length * 220 + 260;
     return h_flex().id("cmd-standby-strip").relative().size_full()
       .on_size_change((s, cx) => { if (Math.abs(s.width - this.w) > 1) { this.w = s.width; cx.notify(); } }).items_center().gap(10).px(14).font_family(MONO).text_color(C.text)
-      .bg("#06101c99").rounded(6).border_1().border_color("#22d3ee2e")
+      .bg(ink("#06101c99")).rounded(6).border_1().border_color(ink("#22d3ee2e"))
       .children(corners(C.cyan, 10))
       .child(div().relative().size(40).flex_none()
         .child(svg(`${ART}/radar.svg`).absolute().left(0).top(0).size(40).text_color(C.cyan))
@@ -222,7 +222,7 @@ export class Standby {
       .on_size_change((s, cx) => {
         if (Math.abs(s.width - this.w) > 1 || Math.abs(s.height - this.h) > 1) { this.w = s.width; this.h = s.height; cx.notify(); }
       })
-      .child(div().absolute().left(0).top(0).size_full().rounded(6).border_1().border_color("#22d3ee24").children(corners(C.cyan, 14)))
+      .child(div().absolute().left(0).top(0).size_full().rounded(6).border_1().border_color(ink("#22d3ee24")).children(corners(C.cyan, 14)))
       // A new tab, and every tab back.
       .child(h_flex().gap(6).when(!narrow, (e) => e.absolute().top(14).right(16)).when(narrow, (e) => e.absolute().top(10).right(10))
         .when(this.w === 0 || this.w >= 160, (e) => e.child(this.tool("standby-new", "mods/workspace-chrome/plus.svg", null, "New tab",

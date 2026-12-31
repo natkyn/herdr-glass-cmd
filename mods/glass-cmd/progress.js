@@ -5,7 +5,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { props, shared, window as appWindow } from "herdr";
 import { agents, isDemo, demoProgress, demoLog } from "./demo.js";
-import { C, HEAD, label, card, widthOf } from "./kit.js";
+import { C, HEAD, label, card, widthOf, ink } from "./kit.js";
 import { PROGRESS, LOG, BADGES, QUESTS, STAGES } from "./track.js";
 
 const visible = () => appWindow()?.visible !== false;
@@ -53,7 +53,7 @@ export class Companion {
     const body = div().absolute().left(0).top(0).w(120).h(110)
       .loop("top", { from: -3, to: 3, period: 2400 })
       // halo
-      .child(div().absolute().left(16).top(8).w(88).h(88).rounded_full().bg("#22d3ee14"))
+      .child(div().absolute().left(16).top(8).w(88).h(88).rounded_full().bg(ink("#22d3ee14")))
       .child(svg(`${ART}/flame.svg`).absolute().left(0).top(0).w(120).h(110).text_color(C.cyan)
         .loop("opacity", { from: 0.35, to: 0.95, period: 360 }))
       .child(svg(`${ART}/core-${stage}.svg`).absolute().left(0).top(0).w(120).h(110).text_color(C.cyan))
@@ -163,8 +163,8 @@ export class Badges {
       const on = Boolean(got[b.id]);
       const fresh = on && Date.now() - got[b.id] < FRESH_MS;
       const el = div().id(`cmd-badge-${b.id}`).relative().w(size).h(size).flex_none().rounded(4).border_1()
-        .border_color(on ? "#4ade808c" : C.line).bg(on ? "#4ade8014" : "#00000000")
-        .flex().items_center().justify_center().text_size(Math.round(size * 0.42)).text_color(on ? C.ok : "#9cc0d073")
+        .border_color(on ? ink("#4ade808c") : C.line).bg(on ? ink("#4ade8014") : ink("#00000000"))
+        .flex().items_center().justify_center().text_size(Math.round(size * 0.42)).text_color(on ? C.ok : ink("#9cc0d073"))
         .tooltip(`${b.name}\n${b.how}${on ? `\nUnlocked ${date(got[b.id])}` : "\nLocked"}`)
         .child(on ? b.icon : "?");
       return fresh ? el.child(div().absolute().top(0).left(0).size_full().rounded(4).border_2().border_color(C.ok)
@@ -175,7 +175,7 @@ export class Badges {
         .child(div().text_size(10.5).text_color(C.muted).min_w(0).truncate().child(`${n} / ${BADGES.length}`)))
       .child(h_flex().justify_between().children(BADGES.slice(0, 6).map(cell)))
       .child(h_flex().justify_between().children(BADGES.slice(6).map(cell)))
-      .child(div().text_size(11.5).truncate().text_color(recent ? "#86efac" : C.muted)
+      .child(div().text_size(11.5).truncate().text_color(recent ? ink("#86efac") : C.muted)
         .child(recent ? `★ New: ${newest.name}` : next ? `Next: ${next.name}. ${next.how}` : "All unlocked!"))));
   }
 }

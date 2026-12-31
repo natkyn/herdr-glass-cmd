@@ -11,7 +11,7 @@ A command-center layout for [Herdr](https://herdr.dev): frosted glass, HUD corne
    herdr-app check mods/agent-inbox
    herdr-app do layout.switch '{"name":"glass-cmd"}'
    ```
-   `ctrl-shift-l` switches back to your old layout.
+   For the light version, use `"glass-cmd-light"` ([preview](preview-light.png)). `ctrl-shift-l` cycles through your layouts, back to your old one too.
 3. Connect Claude Code. The quota card says `NOT CONNECTED` and has a button that copies the setting. Paste it into `~/.claude/settings.json`:
    ```json
    "statusLine": { "type": "command", "command": "node \"<herdr home>/mods/glass-usage/tap.js\"" }

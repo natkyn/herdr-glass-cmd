@@ -12,7 +12,7 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { props, run, appHome, setShared, nextCommand, openOverlay, window as appWindow } from "herdr";
 import { spaces, agents, isDemo, demoLimits, DEMO } from "./demo.js";
-import { C, HEAD, MONO, tone, label, card, corners, ring, widthOf, WINDOWS, readLimits, left, when } from "./kit.js";
+import { C, HEAD, MONO, tone, label, card, corners, ring, widthOf, WINDOWS, readLimits, left, when, ink, setSkin } from "./kit.js";
 import { Spaces, Units } from "./side.js";
 import { Session } from "./session.js";
 import { Log } from "./log.js";
@@ -46,7 +46,7 @@ class Top {
 
   winButton(id, icon, cmd) {
     return div().id(id).w(36).h(28).flex().items_center().justify_center().rounded(4).cursor_pointer()
-      .text_color(C.muted).hover((s) => s.bg("#22d3ee1f").text_color(C.text))
+      .text_color(C.muted).hover((s) => s.bg(ink("#22d3ee1f")).text_color(C.text))
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click(() => run(cmd))
       .child(svg(icon).size(16));
@@ -61,9 +61,9 @@ class Top {
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click(() => run("agent.focus", { terminal: first.address }))
       .tooltip(waiting.map((a) => `${a.space_name} / ${a.tab_name}`).join("\n"))
-      .child(h_flex().items_center().gap(10).px(12).py(5).rounded(4).bg("#fb7a841f").border_1().border_color("#fb7a8459").text_size(13)
+      .child(h_flex().items_center().gap(10).px(12).py(5).rounded(4).bg(ink("#fb7a841f")).border_1().border_color(ink("#fb7a8459")).text_size(13)
         .child(div().font_family(HEAD).text_size(10).font_weight(700).text_color(C.hot).child("▲ ALERT"))
-        .child(div().text_color("#ffc7cc").child(`${first.space_name} needs you${mins != null ? ` · ${mins}m` : ""}${more}`))
+        .child(div().text_color(ink("#ffc7cc")).child(`${first.space_name} needs you${mins != null ? ` · ${mins}m` : ""}${more}`))
         .child(div().text_color(C.hot).child("→")))
       .child(div().absolute().top(0).left(0).size_full().rounded(4).border_1().border_color(C.hot)
         .loop("opacity", { from: 0.1, to: 1, period: 800 }));
@@ -76,8 +76,8 @@ class Top {
     const hot = list.some((i) => i.kind === "blocked");
     const color = hot ? C.hot : n ? C.cyan : C.muted;
     return h_flex().id("cmd-inbox").flex_none().items_center().gap(8).px(10).py(5).rounded(4).cursor_pointer()
-      .border_1().border_color(n ? (hot ? "#fb7a8459" : "#22d3ee59") : "#22d3ee24").text_size(13)
-      .hover((s) => s.bg("#22d3ee1f"))
+      .border_1().border_color(n ? (hot ? ink("#fb7a8459") : ink("#22d3ee59")) : ink("#22d3ee24")).text_size(13)
+      .hover((s) => s.bg(ink("#22d3ee1f")))
       .tooltip(n ? `${n} unread: open the inbox` : "Inbox: nothing waiting")
       .on_size_change((size, _cx) => { this.inboxSize = size; })
       .on_mouse_down("left", (e, cx) => {
@@ -179,7 +179,7 @@ class Quota {
       .child(div().text_size(12).line_height("17px").text_color(C.text)
         .child("Add this statusLine to ~/.claude/settings.json, then send Claude Code a message."))
       .child(div().id("cmd-connect-copy").px(10).py(6).rounded(4).border_1().border_color(C.cyan).cursor_pointer()
-        .text_size(12).text_color(C.cyan).hover((s) => s.bg("#22d3ee1f"))
+        .text_size(12).text_color(C.cyan).hover((s) => s.bg(ink("#22d3ee1f")))
         .on_click((_e, cx) => { cx.write_to_clipboard(setting); this.copied = true; cx.notify(); })
         .child(this.copied ? "✓ Copied. Paste it into settings.json" : "Copy the statusLine setting"))
       .child(div().text_size(11).line_height("16px").text_color(C.muted)
@@ -222,6 +222,7 @@ const ROLES = { top: Top, quota: Quota, edge: Edge, spaces: Spaces, units: Units
 export default class GlassCmd extends View {
   init(p, cx) {
     const pr = props() ?? p ?? {};
+    setSkin(true);
     const R = ROLES[pr.role];
     this.role = R ? new R() : null;
     this.role?.init?.(pr, cx);
@@ -232,6 +233,7 @@ export default class GlassCmd extends View {
   }
 
   render(cx) {
+    setSkin();
     if (!this.role) return v_flex().size_full().children(this.all.map((r) => div().h(200).child(r.render(cx))));
     const el = this.role.render(cx);
     return this.fade ? this.fade.wrap(el) : el;

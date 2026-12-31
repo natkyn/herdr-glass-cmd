@@ -4,7 +4,7 @@
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { focused, hc, home, appHome, readTextFile, window as appWindow } from "herdr";
-import { C, label, tone } from "./kit.js";
+import { C, label, tone, ink } from "./kit.js";
 import { isDemo, demoSession } from "./demo.js";
 
 const visible = () => appWindow()?.visible !== false;
@@ -51,7 +51,7 @@ export class Session {
     if ((focused()?.terminal ?? null) !== this.terminal && !this.busy) this.poll(cx);
     const s = isDemo() ? demoSession() : this.info;
     const row = h_flex().size_full().items_center().gap(22).px(14).text_size(12)
-      .bg("#22d3ee0d").border_b_1().border_color("#22d3ee26")
+      .bg(ink("#22d3ee0d")).border_b_1().border_color(ink("#22d3ee26"))
       .child(label("SESSION"));
     if (!s) return row.child(div().text_color(C.muted).child("Not a Claude Code session"));
     if (s.pending) return row.child(div().text_color(C.muted).child("Shows after this session replies once"));

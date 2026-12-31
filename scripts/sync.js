@@ -34,5 +34,8 @@ copyDir(path.join(home, "mods/agent-inbox"), path.join(repo, "mods/agent-inbox")
 copyFile("mods/glass-usage/tap.js");
 copyFile("layouts/glass-cmd.json");
 copyFile("layouts/glass-cmd.svg");
+copyFile("layouts/glass-cmd-light.json");
+copyFile("layouts/glass-cmd-light.svg");
 copyFile("themes/glass-cmd.json");
+copyFile("themes/glass-cmd-light.json");
 console.log(`synced from ${home}`);

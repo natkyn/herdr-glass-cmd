@@ -3,7 +3,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { panes, run, exec, hc, window as appWindow } from "herdr";
 import { spaces, agents, isDemo, demoGit, demoGitAll, demoMsg } from "./demo.js";
-import { C, HEAD, label } from "./kit.js";
+import { C, HEAD, label, ink, live } from "./kit.js";
 
 const visible = () => appWindow()?.visible !== false;
 const SPACE_DOT = ["#22d3ee", "#fbbf24", "#38bdf8", "#c084fc", "#4ade80", "#f472b6", "#a3e635"];
@@ -84,11 +84,11 @@ export class Spaces {
     const branch = g?.branch ?? s.branch ?? "";
     const tip = g ? `${g.folder}\nBranch ${branch}${g.ahead ? `, ${g.ahead} commit(s) not pushed` : ""}${g.behind ? `, ${g.behind} behind` : ""}${g.dirty ? `, ${g.dirty} file(s) not committed` : ", nothing to commit"}` : s.folder || s.name;
     const el = h_flex().id(`cmd-space-${s.id}`).items_center().gap(10).px(8).py(6).rounded(4).cursor_pointer()
-      .when(s.active, (e) => e.bg("#22d3ee1f"))
-      .hover((st) => st.bg("#22d3ee14"))
+      .when(s.active, (e) => e.bg(ink("#22d3ee1f")))
+      .hover((st) => st.bg(ink("#22d3ee14")))
       .tooltip(tip)
       .on_click(() => run("space.select", { id: s.id }))
-      .child(div().w(7).h(7).rounded(2).flex_none().bg(s.status === "blocked" ? C.hot : dot));
+      .child(div().w(7).h(7).rounded(2).flex_none().bg(s.status === "blocked" ? C.hot : ink(dot)));
     if (this.narrow) return el.justify_center().px(0);
     return el
       .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(s.active ? C.text : C.muted).child(s.name))
@@ -126,12 +126,12 @@ export class Spaces {
 
 // ------------------------------------------------------------------ unit roster
 
-const STATE = {
+const STATE = live(() => ({
   working: { word: "RUNNING", color: C.cyan, pulse: true },
   blocked: { word: "WAITING", color: C.hot, pulse: true },
   done: { word: "DONE", color: C.ok, pulse: false },
   idle: { word: "IDLE", color: C.muted, pulse: false },
-};
+}));
 
 export class Units {
   init(_p, cx) {
@@ -173,9 +173,9 @@ export class Units {
     const since = a.since ? ago(Date.now() - a.since) : "";
     const note = blocked ? `Needs you${msg ? `: ${msg}` : ""}` : msg ? `Now: ${msg}` : a.status === "working" ? "Working…" : a.status === "done" ? "Done. Take a look" : `Idle ${since}`;
     const el = div().id(`cmd-unit-${a.address}`).relative().flex_none().rounded(4).cursor_pointer()
-      .border_1().border_color(blocked ? C.hot : a.status === "working" ? "#22d3ee73" : C.line)
-      .bg(blocked ? "#fb7a8414" : "#22d3ee08")
-      .hover((s) => s.bg("#22d3ee14"))
+      .border_1().border_color(blocked ? C.hot : a.status === "working" ? ink("#22d3ee73") : C.line)
+      .bg(blocked ? ink("#fb7a8414") : ink("#22d3ee08"))
+      .hover((s) => s.bg(ink("#22d3ee14")))
       .tooltip(`${a.space_name} / ${a.tab_name}\n${a.program?.name ?? a.app ?? "agent"} · ${st.word}${since ? ` · ${since}` : ""}`)
       .on_click(() => run("agent.focus", { terminal: a.address }));
     const dot = div().w(8).h(8).rounded_full().flex_none().bg(st.color)
@@ -186,16 +186,16 @@ export class Units {
         .child(dot)
         .child(div().flex_1().min_w(0).truncate().text_size(13).child(a.space_name))
         .child(div().flex_none().text_size(10.5).text_color(st.color).child(st.word)))
-      .child(div().text_size(11.5).line_height("16px").max_h(32).overflow_hidden().text_color(blocked ? "#ffb3b9" : C.muted).child(note))
+      .child(div().text_size(11.5).line_height("16px").max_h(32).overflow_hidden().text_color(blocked ? ink("#ffb3b9") : C.muted).child(note))
       .child(h_flex().text_size(10.5).text_color(C.muted)
         .child(div().flex_1().min_w(0).truncate().child(`${a.program?.name ?? a.app ?? "agent"} · ${a.tab_name}`))
         .child(div().flex_none().child(since ? `T+${since}` : ""))))
       // A status change: the frame lights up, then fades.
       .when(this.flashAt.has(a.address) && Date.now() - this.flashAt.get(a.address) < 2600, (e) => {
         const lit = Date.now() - this.flashAt.get(a.address) < 900;
-        return e.child(div().id(`cmd-flash-${a.address}`).absolute().top(0).left(0).size_full().rounded(4).border_2().border_color("#a5f3fc")
-          .bg("#22d3ee1f").opacity(lit ? 1 : 0).transition("opacity", { duration: 1400, easing: "ease-out" })
-          .child(div().absolute().right(8).bottom(5).text_size(9.5).text_color("#a5f3fc").child(`STATE → ${st.word}`)));
+        return e.child(div().id(`cmd-flash-${a.address}`).absolute().top(0).left(0).size_full().rounded(4).border_2().border_color(ink("#a5f3fc"))
+          .bg(ink("#22d3ee1f")).opacity(lit ? 1 : 0).transition("opacity", { duration: 1400, easing: "ease-out" })
+          .child(div().absolute().right(8).bottom(5).text_size(9.5).text_color(ink("#a5f3fc")).child(`STATE → ${st.word}`)));
       })
       // A waiting unit's border flashes.
       .when(blocked, (e) => e.child(div().absolute().top(0).left(0).size_full().rounded(4).border_1().border_color(C.hot)
