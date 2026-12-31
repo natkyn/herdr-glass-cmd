@@ -5,11 +5,16 @@
 // it doesn't empty the inbox. Snooze one for later, or put any agent back with
 // "Inbox: mark the focused agent unread". A wait clears itself once the agent moves on.
 //
-// props.compact: a small "INBOX n" button for a bar; a click opens the list as a popup.
+// Where it shows:
+//   props.mini     a small draggable window ("INBOX n"), the default: opening the inbox from the
+//                  palette also opens this window (unless the layout already shows the inbox),
+//                  and Herdr brings it back on the next start. A click opens the list.
+//   props.compact  the same button as a block or pane in a layout.
+//   otherwise      the list (a panel, a pane, or a popup).
 // Commands (keys.json or the palette): agent-inbox.next, agent-inbox.mark, agent-inbox.read-all.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, props, nextCommand, openOverlay, closeOverlay, shared, setShared, notify, window as appWindow } from "herdr";
+import { theme, props, layout, nextCommand, openOverlay, closeOverlay, shared, setShared, notify, window as appWindow } from "herdr";
 import { load, track, state, unread, snoozed, read, open, next, markFocused, markRead, markUnread, snooze, dismiss, readAll, setAutoRead } from "./inbox.js";
 
 const visible = () => appWindow()?.visible !== false;
@@ -20,6 +25,15 @@ const ago = (ms) => {
 const left = (ms) => { const m = Math.max(1, Math.ceil((ms - Date.now()) / 60000)); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
 const WORD = { blocked: "Waiting on you", done: "Finished", manual: "Marked to look at" };
 const CMD_KEY = "agent-inbox.cmd";
+const LIST = { mod: "agent-inbox", kind: "popup", width: 400, height: 520 };
+// Mini windows open now (module state: shared by this mod's copies, never redrawn for).
+let minis = 0;
+// The layout shows the inbox already: a list or button block, or glass-cmd's top bar (INBOX n).
+const hosted = () => {
+  const has = (n) => !!n && ((n.content?.mod === "agent-inbox") || (n.content?.mod === "glass-cmd" && n.content?.props?.role === "top")
+    || (n.children ?? []).some(has) || (n.floating ?? []).some(has));
+  return has(layout());
+};
 // props.demo: sample items instead of yours, for a screenshot to share. Nothing is tracked or saved.
 const DEMO = () => {
   const m = 60e3, now = Date.now();
@@ -39,7 +53,14 @@ export default class Inbox extends View {
   init(p, cx) {
     const p0 = p ?? props() ?? {};
     this.compact = p0.compact === true;
+    this.mini = p0.mini === true;
     this.overlay = p0.overlay ?? null;
+    if (this.mini) minis++;
+    // Opened from the palette (an overlay list): put the mini window up too, so the inbox
+    // keeps watching after this list closes.
+    else if (this.overlay && !this.compact && !p0.demo && minis === 0 && !hosted()) {
+      openOverlay({ mod: "agent-inbox", props: { mini: true }, kind: "window", key: "agent-inbox", keep: true, frame: "none", at: "pointer" });
+    }
     this.tab = "unread";
     load(cx);
     // Snoozes run out and "12m" ages move on: once a minute is enough.
@@ -59,6 +80,31 @@ export default class Inbox extends View {
         cx.notify();
       }
     });
+  }
+
+  async close() { if (this.mini) minis = Math.max(0, minis - 1); }
+
+  /** The mini window: drag it anywhere (Herdr keeps the spot), click to open the list. */
+  renderMini(t, s) {
+    const list = unread(s);
+    const n = list.length;
+    const waiting = list.some((i) => i.kind === "blocked");
+    const color = waiting ? t.blocked : n ? t.accent : t.muted;
+    return h_flex().id("inbox-mini").gap(8).pl(12).pr(6).py(6).items_center().cursor_pointer()
+      .bg(t.popover).rounded(8).border_1().border_color(waiting ? t.blocked : t.border)
+      .text_size(12.5).text_color(t.foreground)
+      .hover((st) => st.border_color(color))
+      .tooltip(n ? `${n} unread: open the inbox (drag to move)` : "Inbox: nothing waiting (drag to move)")
+      .on_click(() => openOverlay(LIST))
+      .child(div().w(8).h(8).rounded_full().bg(color)
+        .when(waiting, (d) => d.loop("opacity", { from: 0.35, to: 1, period: 900 })))
+      .child(div().text_color(n ? t.foreground : t.muted).child(n ? `INBOX ${n}` : "INBOX"))
+      .child(div().id("inbox-mini-close").px(5).rounded(4).text_size(11).text_color(t.dim)
+        .hover((st) => st.bg(t.hover).text_color(t.foreground))
+        .tooltip("Hide (Ctrl+Shift+P · Inbox brings it back)")
+        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+        .on_click(() => closeOverlay(this.overlay))
+        .child("✕"));
   }
 
   button(id, text, tip, act, t, strong = false) {
@@ -119,7 +165,7 @@ export default class Inbox extends View {
         .hover((s) => s.bg(t.hover))
         .tooltip(n ? `${n} unread: open the inbox` : "Inbox: nothing waiting")
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-        .on_click(() => openOverlay({ mod: "agent-inbox", kind: "popup", width: 380, height: 480 }))
+        .on_click(() => openOverlay(LIST))
         .child(div().w(7).h(7).rounded_full().bg(color)
           .when(waiting, (d) => d.loop("opacity", { from: 0.35, to: 1, period: 900 })))
         .child(div().child(n ? `INBOX ${n}` : "INBOX")));
@@ -131,6 +177,7 @@ export default class Inbox extends View {
     const t = theme();
     this.compact = p.compact === true;
     const s = p.demo ? DEMO() : state();
+    if (this.mini) return this.renderMini(t, s);
     if (this.compact) return this.renderCompact(t, s);
     const lists = { unread: unread(s), snoozed: snoozed(s), read: read(s) };
     const list = lists[this.tab];
